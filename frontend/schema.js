@@ -4,7 +4,7 @@ const primaryKey = () => ({ id: "id", name: "id", type: "INTEGER", primaryKey: t
 const column = (name, type, references) => ({
   id: name, name, type, primaryKey: false, ...(references && { references }),
 });
-const tables = [
+let tables = [
   {
     id: "students", name: "students",
     columns: [
@@ -353,6 +353,7 @@ form.addEventListener("submit", (event) => {
   zoom(scale);
   dialog.close();
   status.textContent = existing ? `Таблица ${name} обновлена.` : `Таблица ${name} добавлена.`;
+  document.dispatchEvent(new Event("schema-change"));
 });
 
 render();

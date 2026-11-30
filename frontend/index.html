@@ -3,9 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="api-base" content="http://127.0.0.1:8000">
   <title>EZ SQL · Учебная среда</title>
   <link rel="stylesheet" href="styles.css">
   <script src="schema.js" defer></script>
+  <script src="api.js" defer></script>
+  <script src="workspace-api.js" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -60,9 +63,12 @@
     </section>
     <section id="tasks" class="view" hidden>
       <h1>Задания</h1>
-      <article class="task-card">
-        <h2>Студенты и группы</h2>
-        <p>Найдите внешний ключ в таблице students и определите, с каким полем таблицы groups он связан.</p>
+      <p id="lessons-status" role="status"></p>
+      <button id="reload-lessons" type="button" class="secondary">Обновить задания</button>
+      <article id="lesson-card" class="task-card" hidden>
+        <h2 id="lesson-title"></h2>
+        <p id="lesson-instructions"></p>
+        <p id="lesson-progress"></p>
         <a class="button" href="#task-university">Открыть задание</a>
       </article>
     </section>
@@ -83,6 +89,14 @@
         <div id="task-tools"></div>
       </aside>
       <div class="work-area">
+        <div id="project-controls" class="project-controls">
+          <label>Сохранённые проекты <select id="projects"></select></label>
+          <button id="open-project" type="button" class="secondary">Открыть</button>
+          <button id="create-project" type="button" class="secondary">Создать «Университет»</button>
+          <button id="save-project" type="button" disabled>Сохранить схему</button>
+          <button id="reload-projects" type="button" class="secondary">Обновить список</button>
+        </div>
+        <p id="project-status" role="status"></p>
         <div class="canvas-heading">
           <h2>Схема базы данных</h2>
           <div class="zoom-controls">
@@ -111,6 +125,29 @@
         </div>
         <p id="status" role="status">Перетаскивайте таблицы за заголовки, а полотно — за свободное место.</p>
         <details class="relations"><summary>Связи таблиц</summary><ul id="relations"></ul></details>
+        <section class="query-panel" aria-labelledby="query-title">
+          <h2 id="query-title">Визуальный SELECT</h2>
+          <form id="query-form">
+            <label>Таблица <select id="query-table" required></select></label>
+            <label>Связь JOIN <select id="query-join"></select></label>
+            <fieldset><legend>Поля результата</legend><div id="query-fields"></div></fieldset>
+            <div class="query-options">
+              <label>Поле фильтра <select id="filter-field"></select></label>
+              <label>Условие <select id="filter-op"><option>=</option><option>!=</option><option>&gt;</option><option>&gt;=</option><option>&lt;</option><option>&lt;=</option></select></label>
+              <label>Значение <input id="filter-value"></label>
+              <label>Сортировка <select id="sort-field"></select></label>
+              <label>Порядок <select id="sort-direction"><option value="ASC">По возрастанию</option><option value="DESC">По убыванию</option></select></label>
+              <label>Лимит <input id="query-limit" type="number" min="1" max="100" value="100" required></label>
+            </div>
+            <button id="submit-query" type="submit" disabled>Выполнить SELECT</button>
+          </form>
+          <p id="query-status" role="status"></p>
+          <div id="query-result" hidden>
+            <pre id="result-sql"></pre>
+            <p id="result-explanation"></p>
+            <div class="result-scroll"><table id="result-table" aria-label="Результат SELECT"></table></div>
+          </div>
+        </section>
       </div>
       </div>
     </section>

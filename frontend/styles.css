@@ -85,6 +85,21 @@ fieldset { margin: 0 0 .75rem; border: 1px solid #dce1ed; min-width: 0; }
 .field-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .7fr); gap: .45rem; margin-bottom: .75rem; }
 .remove-field { grid-column: 1 / -1; justify-self: start; }
 #error { color: #a02235; }
+[hidden] { display: none !important; }
+.project-controls { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; }
+.project-controls label { flex: 1 1 12rem; }
+.query-panel { margin-top: 1rem; padding: 1rem; background: white; border: 1px solid #dce1ed; border-radius: .75rem; }
+#query-form { display: grid; gap: .75rem; }
+#submit-query { justify-self: start; }
+.query-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .5rem; }
+#query-fields { display: flex; flex-wrap: wrap; gap: .4rem 1rem; }
+.query-field { display: flex; align-items: center; font-weight: normal; }
+.query-field input { width: auto; }
+button:disabled { opacity: .55; cursor: default; }
+.result-scroll, #result-sql { overflow: auto; }
+#result-sql { padding: .8rem; background: #e8ecf7; border-radius: .5rem; }
+#result-table { border-collapse: collapse; }
+#result-table :is(th, td) { border: 1px solid #dce1ed; padding: .35rem .65rem; text-align: left; }
 @media (max-width: 650px) {
   .home-layout:not([hidden]) { grid-template-columns: minmax(0, 1fr); }
   .home-diagram { max-width: 21rem; }
