@@ -1,5 +1,6 @@
 """Run with the backend venv Python from the repository root."""
 import copy
+import json
 from contextlib import closing
 import os
 import socket
@@ -55,15 +56,23 @@ def main():
                 assert response.status_code == 200, response.text
                 saved = response.json()
                 assert saved['revision'] == 2
+                contract = json.loads(Path('docs/api-contract.json').read_text(encoding='utf-8'))
+                query = contract['paths']['/api/projects/{id}/query/execute']['post']['requestBody']['content']['application/json']['example']
+                response = client.post(f'/api/projects/{pid}/query/execute', json=query)
+                assert response.status_code == 200, response.text
+                assert response.json()['rows'] == [['Анна', 'ИТ-1'], ['Мария', 'ИТ-2']]
+                response = client.post('/api/exercises/students-by-group/attempt', json=query)
+                assert response.status_code == 200 and response.json()['correct'], response.text
                 process.terminate()
                 process.wait(timeout=10)
                 process = start()
                 assert client.get(f'/api/projects/{pid}').json() == saved
                 assert client.get('/api/projects').json() == [{'id': pid, 'name': 'QA University'}]
+                assert client.get('/api/progress').json() == {'completedExerciseIds': ['students-by-group']}
                 with closing(sqlite3.connect(Path(directory) / f'{pid}.sqlite3')) as db:
                     assert db.execute('SELECT name, age, group_id, email FROM students ORDER BY id').fetchall() == [
                         ('Анна', 20, 1, None), ('Иван', 19, 1, None), ('Мария', 21, 2, None)]
-                print('PASS: HTTP create/save, process restart, persisted schema/revision/list and SQLite rows')
+                print('PASS: HTTP create/save/SELECT/attempt, process restart, persisted schema/revision/list/rows/progress')
             finally:
                 if process is not None and process.poll() is None:
                     process.terminate()

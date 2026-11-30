@@ -8,12 +8,13 @@ from uuid import uuid4
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 from typing import Literal
 
 
 class Model(BaseModel):
-    model_config = ConfigDict(strict=True)
+    model_config = ConfigDict(strict=True, allow_inf_nan=False)
 
 
 class Reference(Model):
@@ -47,6 +48,38 @@ class CreateProject(Model):
 class SaveSchema(Model):
     revision: int
     schema_: Schema = Field(alias='schema')
+
+
+
+class QueryField(Model):
+    tableId: str
+    columnId: str
+
+
+class Join(Model):
+    tableId: str
+    left: QueryField
+    right: QueryField
+
+
+class Filter(Model):
+    field: QueryField
+    op: Literal['=', '!=', '<', '>', '<=', '>=']
+    value: str | int | float
+
+
+class Sort(Model):
+    field: QueryField
+    direction: Literal['ASC', 'DESC']
+
+
+class Query(Model):
+    tableId: str
+    fields: list[QueryField] = Field(min_length=1)
+    join: Join | None = None
+    filter: Filter | None = None
+    sort: Sort | None = None
+    limit: int = Field(default=100, ge=1, le=100)
 
 
 def column(name, kind, pk=False, references=None):
@@ -116,10 +149,89 @@ def create_tables(db, schema):
         db.execute('CREATE TABLE ' + quote(table['name']) + ' (' + ', '.join(definitions) + ')')
 
 
+
+def seed_university(db):
+    db.executemany('INSERT INTO groups VALUES (?, ?)', [(1, 'ИТ-1'), (2, 'ИТ-2')])
+    db.executemany('INSERT INTO students VALUES (?, ?, ?, ?)',
+                   [(1, 'Анна', 20, 1), (2, 'Иван', 19, 1), (3, 'Мария', 21, 2)])
+
+
+def run_query(db, schema, query, unlimited=False):
+    def fail(message):
+        raise APIError(422, 'INVALID_QUERY', message)
+
+    tables = {t['id']: t for t in schema['tables']}
+    active = {query.tableId}
+    if query.tableId not in tables:
+        fail('Выбранная таблица отсутствует в схеме.')
+    if query.join:
+        if query.join.tableId not in tables or query.join.tableId == query.tableId:
+            fail('Выберите другую существующую таблицу для JOIN.')
+        active.add(query.join.tableId)
+
+    def resolve(field):
+        if field.tableId not in active:
+            fail('Поле должно принадлежать выбранной таблице или JOIN.')
+        table = tables[field.tableId]
+        col = next((c for c in table['columns'] if c['id'] == field.columnId), None)
+        if col is None:
+            fail('Выбранное поле отсутствует в схеме.')
+        return table, col
+
+    def expression(field):
+        table, col = resolve(field)
+        return quote(table['name']) + '.' + quote(col['name'])
+
+    selected = [expression(f) for f in query.fields]
+    sql = 'SELECT ' + ', '.join(selected) + ' FROM ' + quote(tables[query.tableId]['name'])
+    explanation = ['Выбраны поля: ' + ', '.join(selected) + '.']
+    if query.join:
+        join = query.join
+        _, left = resolve(join.left)
+        _, right = resolve(join.right)
+        if {join.left.tableId, join.right.tableId} != active:
+            fail('JOIN должен связывать две выбранные таблицы.')
+        forward = left.get('references') == dict(tableId=join.right.tableId, columnId=join.right.columnId)
+        backward = right.get('references') == dict(tableId=join.left.tableId, columnId=join.left.columnId)
+        if not (forward or backward):
+            fail('JOIN должен использовать существующий внешний ключ.')
+        sql += ' INNER JOIN ' + quote(tables[join.tableId]['name']) + ' ON ' + expression(join.left) + ' = ' + expression(join.right)
+        explanation.append('Таблицы связаны по внешнему ключу; показаны только совпавшие строки.')
+    params = []
+    if query.filter:
+        filt = query.filter
+        _, col = resolve(filt.field)
+        if col['type'] in ('INTEGER', 'REAL') and not isinstance(filt.value, (int, float)):
+            fail('Для числового поля укажите число.')
+        if col['type'] == 'TEXT' and not isinstance(filt.value, str):
+            fail('Для текстового поля укажите строку.')
+        sql += ' WHERE ' + expression(filt.field) + ' ' + filt.op + ' ?'
+        params.append(filt.value)
+        explanation.append('Оставлены строки по условию ' + expression(filt.field) + ' ' + filt.op + ' ' + str(filt.value) + '.')
+    if query.sort:
+        sql += ' ORDER BY ' + expression(query.sort.field) + ' ' + query.sort.direction
+        explanation.append('Сортировка по ' + expression(query.sort.field) + (' по возрастанию.' if query.sort.direction == 'ASC' else ' по убыванию.'))
+    display_sql = sql
+    if not unlimited:
+        sql += ' LIMIT ?'
+        params.append(query.limit + 1)
+        display_sql += ' LIMIT ' + str(query.limit)
+    cursor = db.execute(sql, params)
+    rows = cursor.fetchall()
+    truncated = not unlimited and len(rows) > query.limit
+    if truncated:
+        rows = rows[:query.limit]
+    return dict(sql=display_sql, explanation=' '.join(explanation),
+                columns=[c[0] for c in cursor.description], rows=[list(r) for r in rows], truncated=truncated)
+
+
 def create_app(data_dir=None):
     root = Path(data_dir or os.environ.get('EZSQL_DATA_DIR', Path(__file__).parent / 'data'))
     root.mkdir(parents=True, exist_ok=True)
-    app = FastAPI(title='EZ SQL projects')
+    app = FastAPI(title='EZ SQL')
+    app.add_middleware(CORSMiddleware, allow_origins=['null'],
+                       allow_origin_regex=r'https?://(localhost|127\.0\.0\.1)(:[0-9]+)?',
+                       allow_methods=['GET', 'POST', 'PUT'], allow_headers=['Content-Type'])
 
     @app.exception_handler(APIError)
     async def api_error(request, exc):
@@ -127,7 +239,8 @@ def create_app(data_dir=None):
 
     @app.exception_handler(RequestValidationError)
     async def input_error(request: Request, exc):
-        code = 'INVALID_SCHEMA' if request.url.path.endswith('/schema') else 'INVALID_INPUT'
+        code = ('INVALID_SCHEMA' if request.url.path.endswith('/schema') else
+                'INVALID_QUERY' if request.url.path.endswith(('/query/execute', '/attempt')) else 'INVALID_INPUT')
         return JSONResponse(status_code=422, content={'error': {'code': code, 'message': 'Проверьте формат и обязательные поля запроса.'}})
 
     def connect(project_id):
@@ -226,6 +339,63 @@ def create_app(data_dir=None):
             raise APIError(422, 'INVALID_SCHEMA', 'Схема нарушает ограничения сохранённых данных.')
         finally:
             db.close()
+
+    @app.post('/api/projects/{project_id}/query/execute')
+    def execute(project_id: str, body: Query):
+        db = connect(project_id)
+        try:
+            # Schema and rows must come from the same SQLite snapshot.
+            db.execute('BEGIN')
+            return run_query(db, read(db)['schema'], body)
+        finally:
+            db.close()
+
+    @app.get('/api/lessons')
+    def lessons():
+        return [dict(id='students-by-group', title='Студенты и группы',
+                     instructions='Выведите имена студентов от 20 лет и названия их групп. Отсортируйте по имени по возрастанию.',
+                     projectTemplate='university', schema=UNIVERSITY)]
+
+    def progress_db():
+        db = sqlite3.connect(root / 'progress.db')
+        db.execute('CREATE TABLE IF NOT EXISTS completed (id TEXT PRIMARY KEY)')
+        return db
+
+    @app.get('/api/progress')
+    def progress():
+        db = progress_db()
+        try:
+            return {'completedExerciseIds': [row[0] for row in db.execute('SELECT id FROM completed ORDER BY id')]}
+        finally:
+            db.close()
+
+    @app.post('/api/exercises/{exercise_id}/attempt')
+    def attempt(exercise_id: str, body: Query):
+        if exercise_id != 'students-by-group':
+            raise APIError(404, 'NOT_FOUND', 'Задание не найдено.')
+        # Each attempt uses a new, fixed dataset independent of editable projects.
+        db = sqlite3.connect(':memory:')
+        try:
+            create_tables(db, UNIVERSITY)
+            seed_university(db)
+            actual = run_query(db, UNIVERSITY, body, unlimited=True)
+            expected_rows = [['Анна', 'ИТ-1'], ['Мария', 'ИТ-2']]
+            correct = actual['columns'] == ['name', 'title'] and actual['rows'] == expected_rows
+        finally:
+            db.close()
+        if correct:
+            db = progress_db()
+            try:
+                with db:
+                    db.execute('INSERT OR IGNORE INTO completed VALUES (?)', (exercise_id,))
+            finally:
+                db.close()
+            feedback = 'Верно. Запрос вернул студентов от 20 лет и их группы.'
+        elif body.filter is None:
+            feedback = 'Добавьте условие по возрасту, чтобы исключить студентов младше 20 лет.'
+        else:
+            feedback = 'Проверьте выбранные поля, связь групп, условие возраста и сортировку по имени.'
+        return {'correct': correct, 'feedback': feedback}
 
     return app
 
