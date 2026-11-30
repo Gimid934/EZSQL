@@ -1,4 +1,4 @@
-﻿import copy
+import copy
 import sqlite3
 
 from fastapi.testclient import TestClient
@@ -60,4 +60,3 @@ def test_empty_and_errors(tmp_path):
         else:
             bad['tables'][0]['columns'][0]['primaryKey'] = False
         assert client.put(f"/api/projects/{project['id']}/schema", json={'revision': 2, 'schema': bad}).status_code == 422
-
