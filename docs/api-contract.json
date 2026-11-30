@@ -1,0 +1,829 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "EZ SQL",
+    "version": "0.1.0",
+    "description": "Проект для согласования. Репозиторий не содержит реализации. Идентификаторы полей берутся из текущей схемы, для заданий — из шаблона. По умолчанию выдаётся до 100 строк."
+  },
+  "paths": {
+    "/api/projects": {
+      "get": {
+        "summary": "Список проектов",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Успех",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Создать проект из шаблона или пустой",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "template": {
+                    "type": "string",
+                    "enum": [
+                      "university"
+                    ]
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              },
+              "example": {
+                "name": "Университет",
+                "template": "university"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Успех",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Project"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Некорректный ввод",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{id}": {
+      "get": {
+        "summary": "Открыть проект",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успех",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Project"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ресурс не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{id}/schema": {
+      "put": {
+        "summary": "Сохранить схему",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "revision": {
+                    "type": "integer"
+                  },
+                  "schema": {
+                    "$ref": "#/components/schemas/Schema"
+                  }
+                },
+                "required": [
+                  "revision",
+                  "schema"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Успех",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Project"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ресурс не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Версия схемы изменилась или изменение приведёт к потере данных",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Некорректный ввод",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{id}/query/execute": {
+      "post": {
+        "summary": "Выполнить визуальный SELECT",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Query"
+              },
+              "example": {
+                "tableId": "students",
+                "fields": [
+                  {
+                    "tableId": "students",
+                    "columnId": "name"
+                  },
+                  {
+                    "tableId": "groups",
+                    "columnId": "title"
+                  }
+                ],
+                "join": {
+                  "tableId": "groups",
+                  "left": {
+                    "tableId": "students",
+                    "columnId": "group_id"
+                  },
+                  "right": {
+                    "tableId": "groups",
+                    "columnId": "id"
+                  }
+                },
+                "filter": {
+                  "field": {
+                    "tableId": "students",
+                    "columnId": "age"
+                  },
+                  "op": ">=",
+                  "value": 20
+                },
+                "sort": {
+                  "field": {
+                    "tableId": "students",
+                    "columnId": "name"
+                  },
+                  "direction": "ASC"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Успех",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                },
+                "example": {
+                  "sql": "SELECT students.name, groups.title FROM students INNER JOIN groups ON students.group_id = groups.id WHERE students.age >= 20 ORDER BY students.name ASC",
+                  "explanation": "Группа найдена по её ключу. В результат вошли студенты от 20 лет, имена отсортированы по возрастанию.",
+                  "columns": [
+                    "name",
+                    "title"
+                  ],
+                  "rows": [
+                    [
+                      "Анна",
+                      "ИТ-1"
+                    ],
+                    [
+                      "Мария",
+                      "ИТ-2"
+                    ]
+                  ],
+                  "truncated": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ресурс не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Некорректный ввод",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "INVALID_QUERY",
+                    "message": "Выбранное поле отсутствует в схеме."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "description": "JOIN связывает таблицы по существующему FK. Пустая выборка возвращает 200 и rows: []. При заданной сортировке строки идут в указанном порядке."
+      }
+    },
+    "/api/lessons": {
+      "get": {
+        "summary": "Список заданий",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Успех",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Lesson"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/exercises/{id}/attempt": {
+      "post": {
+        "summary": "Проверить SELECT на учебных данных и обновить прогресс",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Query"
+              },
+              "example": {
+                "tableId": "students",
+                "fields": [
+                  {
+                    "tableId": "students",
+                    "columnId": "name"
+                  },
+                  {
+                    "tableId": "groups",
+                    "columnId": "title"
+                  }
+                ],
+                "join": {
+                  "tableId": "groups",
+                  "left": {
+                    "tableId": "students",
+                    "columnId": "group_id"
+                  },
+                  "right": {
+                    "tableId": "groups",
+                    "columnId": "id"
+                  }
+                },
+                "filter": {
+                  "field": {
+                    "tableId": "students",
+                    "columnId": "age"
+                  },
+                  "op": ">=",
+                  "value": 20
+                },
+                "sort": {
+                  "field": {
+                    "tableId": "students",
+                    "columnId": "name"
+                  },
+                  "direction": "ASC"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Успех",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Attempt"
+                },
+                "examples": {
+                  "incorrect": {
+                    "value": {
+                      "correct": false,
+                      "feedback": "Добавьте условие по возрасту, чтобы исключить студентов младше 20 лет."
+                    }
+                  },
+                  "correct": {
+                    "value": {
+                      "correct": true,
+                      "feedback": "Верно. Запрос вернул студентов от 20 лет и их группы."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ресурс не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Некорректный ввод",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Статус 200 означает, что запрос обработан. Поле correct показывает, совпал ли результат с эталоном. Лимит выдачи проекта не применяется при проверке задания."
+      }
+    },
+    "/api/progress": {
+      "get": {
+        "summary": "Загрузить прогресс",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Успех",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "completedExerciseIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "completedExerciseIds"
+                  ]
+                },
+                "example": {
+                  "completedExerciseIds": [
+                    "students-by-group"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Column": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "INTEGER",
+              "REAL",
+              "TEXT"
+            ]
+          },
+          "primaryKey": {
+            "type": "boolean"
+          },
+          "references": {
+            "type": "object",
+            "properties": {
+              "tableId": {
+                "type": "string"
+              },
+              "columnId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "tableId",
+              "columnId"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type",
+          "primaryKey"
+        ]
+      },
+      "Field": {
+        "type": "object",
+        "properties": {
+          "tableId": {
+            "type": "string"
+          },
+          "columnId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tableId",
+          "columnId"
+        ]
+      },
+      "Query": {
+        "type": "object",
+        "properties": {
+          "tableId": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Field"
+            },
+            "minItems": 1
+          },
+          "join": {
+            "type": "object",
+            "properties": {
+              "tableId": {
+                "type": "string"
+              },
+              "left": {
+                "$ref": "#/components/schemas/Field"
+              },
+              "right": {
+                "$ref": "#/components/schemas/Field"
+              }
+            },
+            "required": [
+              "tableId",
+              "left",
+              "right"
+            ]
+          },
+          "filter": {
+            "type": "object",
+            "properties": {
+              "field": {
+                "$ref": "#/components/schemas/Field"
+              },
+              "op": {
+                "type": "string",
+                "enum": [
+                  "=",
+                  "!=",
+                  "<",
+                  ">",
+                  "<=",
+                  ">="
+                ]
+              },
+              "value": {
+                "type": [
+                  "string",
+                  "number"
+                ]
+              }
+            },
+            "required": [
+              "field",
+              "op",
+              "value"
+            ]
+          },
+          "sort": {
+            "type": "object",
+            "properties": {
+              "field": {
+                "$ref": "#/components/schemas/Field"
+              },
+              "direction": {
+                "type": "string",
+                "enum": [
+                  "ASC",
+                  "DESC"
+                ]
+              }
+            },
+            "required": [
+              "field",
+              "direction"
+            ]
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "tableId",
+          "fields"
+        ]
+      },
+      "Result": {
+        "type": "object",
+        "properties": {
+          "sql": {
+            "type": "string"
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              }
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sql",
+          "explanation",
+          "columns",
+          "rows",
+          "truncated"
+        ]
+      },
+      "Schema": {
+        "type": "object",
+        "properties": {
+          "tables": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+                },
+                "columns": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Column"
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "columns"
+              ]
+            }
+          }
+        },
+        "required": [
+          "tables"
+        ]
+      },
+      "Project": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "schema": {
+            "$ref": "#/components/schemas/Schema"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "revision",
+          "schema"
+        ]
+      },
+      "Lesson": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "instructions": {
+            "type": "string"
+          },
+          "projectTemplate": {
+            "type": "string",
+            "enum": [
+              "university"
+            ]
+          },
+          "schema": {
+            "$ref": "#/components/schemas/Schema"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "instructions",
+          "projectTemplate",
+          "schema"
+        ]
+      },
+      "Attempt": {
+        "type": "object",
+        "properties": {
+          "correct": {
+            "type": "boolean"
+          },
+          "feedback": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "correct",
+          "feedback"
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "NOT_FOUND",
+                  "INVALID_INPUT",
+                  "INVALID_SCHEMA",
+                  "INVALID_QUERY",
+                  "REVISION_CONFLICT",
+                  "UNSAFE_SCHEMA_CHANGE"
+                ]
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      }
+    }
+  }
+}
