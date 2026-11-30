@@ -107,28 +107,10 @@ function render() {
     cards.append(card);
   }
   drawConnections();
-  sqlPreview.value = schemaSql();
-  copyStatus.textContent = "";
-}
-
-function schemaSql() {
-  const identifier = (name) => '"' + name.replaceAll('"', '""') + '"';
-  return tables.map((table) => {
-    const definitions = table.columns.map((field) => {
-      let definition = `${identifier(field.name)} ${field.type}`;
-      if (field.primaryKey) definition += " PRIMARY KEY";
-      if (field.references) {
-        const related = tables.find((item) => item.id === field.references.tableId);
-        const key = related.columns.find((item) => item.id === field.references.columnId);
-        definition += ` REFERENCES ${identifier(related.name)} (${identifier(key.name)})`;
-      }
-      return "  " + definition;
-    });
-    return `CREATE TABLE ${identifier(table.name)} (\n${definitions.join(",\n")}\n);`;
-  }).join("\n\n");
 }
 
 document.querySelector("#copy-sql").addEventListener("click", async () => {
+  if (!sqlPreview.value) return;
   try {
     await navigator.clipboard.writeText(sqlPreview.value);
     copyStatus.textContent = "SQL скопирован.";
