@@ -21,6 +21,25 @@ const target = document.querySelector("#target");
 const error = document.querySelector("#error");
 const add = document.querySelector("#add");
 const status = document.querySelector("#status");
+const fields = document.querySelector("#fields");
+const addField = document.querySelector("#add-field");
+const sidebar = document.querySelector("#task-sidebar");
+
+function showPage() {
+  const route = location.hash.slice(1);
+  const taskOpen = route === "task-university";
+  const page = taskOpen || route === "workspace" ? "workspace" : route === "tasks" ? "tasks" : "home";
+  for (const view of document.querySelectorAll(".view")) view.hidden = view.id !== page;
+  for (const link of document.querySelectorAll("[data-page]")) {
+    if (link.dataset.page === page) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+  sidebar.hidden = !taskOpen;
+  document.querySelector("#editor-layout").classList.toggle("with-task", taskOpen);
+}
+
+window.addEventListener("hashchange", showPage);
+showPage();
 
 function element(tag, value, className = "") {
   const node = document.createElement(tag);
@@ -55,10 +74,21 @@ function render() {
 
 add.addEventListener("click", () => {
   form.reset();
+  fields.replaceChildren();
   error.textContent = "";
   target.replaceChildren(new Option("Без связи", ""));
   for (const table of tables) target.add(new Option(table.name, table.id));
   dialog.showModal();
+});
+
+addField.addEventListener("click", () => {
+  const row = document.querySelector("#field-template").content.firstElementChild.cloneNode(true);
+  row.querySelector(".remove-field").addEventListener("click", () => {
+    row.remove();
+    addField.focus();
+  });
+  fields.append(row);
+  row.querySelector("input").focus();
 });
 
 document.querySelector("#cancel").addEventListener("click", () => dialog.close());
@@ -75,7 +105,18 @@ form.addEventListener("submit", (event) => {
 
   const columns = [primaryKey()];
   if (target.value) {
-    columns.push(column(`${target.value}_id`, "INTEGER", { tableId: target.value, columnId: "id" }));
+    const related = tables.find((table) => table.id === target.value);
+    columns.push(column(`${related.name}_id`, "INTEGER", { tableId: related.id, columnId: "id" }));
+  }
+  for (const row of fields.children) {
+    const input = row.querySelector("input");
+    const fieldName = input.value;
+    if (columns.some((field) => field.name.toLowerCase() === fieldName.toLowerCase())) {
+      error.textContent = `Поле ${fieldName} уже есть в таблице.`;
+      input.focus();
+      return;
+    }
+    columns.push(column(fieldName, row.querySelector("select").value));
   }
   tables.push({ id: name, name, columns });
   render();

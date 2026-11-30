@@ -3,18 +3,50 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Схема базы данных · EZ SQL</title>
+  <title>EZ SQL · Учебная среда</title>
   <link rel="stylesheet" href="styles.css">
   <script src="schema.js" defer></script>
 </head>
 <body>
-  <header class="topbar"><strong>EZ<span>SQL</span></strong><span>Учебная база данных</span></header>
+  <header class="topbar">
+    <strong>EZ<span>SQL</span></strong>
+    <nav aria-label="Разделы">
+      <a href="#home" data-page="home" aria-current="page">Главная</a>
+      <a href="#tasks" data-page="tasks">Задания</a>
+      <a href="#workspace" data-page="workspace">Конструктор БД</a>
+    </nav>
+  </header>
   <main>
+    <section id="home" class="view">
+      <div class="hero">
+        <h1>Изучайте базы данных на практике</h1>
+        <p>Создавайте таблицы, выбирайте типы полей и связывайте таблицы по ключам. Начните со схемы «Университет» или откройте учебное задание.</p>
+        <div class="hero-actions">
+          <a class="button" href="#workspace">Открыть конструктор</a>
+          <a class="button secondary" href="#tasks">Перейти к заданиям</a>
+        </div>
+      </div>
+    </section>
+    <section id="tasks" class="view" hidden>
+      <h1>Задания</h1>
+      <article class="task-card">
+        <h2>Студенты и группы</h2>
+        <p>Найдите внешний ключ в таблице students и определите, с каким полем таблицы groups он связан.</p>
+        <a class="button" href="#task-university">Открыть задание</a>
+      </article>
+    </section>
+    <section id="workspace" class="view" hidden>
     <div class="page-heading">
       <div><p class="eyebrow">Конструктор БД</p><h1>Университет</h1><p>Изучите связь между студентами и группами или добавьте свою таблицу.</p></div>
       <button id="add" type="button">+ Добавить таблицу</button>
     </div>
-    <div class="workspace">
+    <div id="editor-layout" class="workspace">
+      <aside id="task-sidebar" class="task-sidebar" aria-labelledby="task-title" hidden>
+        <a href="#tasks">← К заданиям</a>
+        <h2 id="task-title">Студенты и группы</h2>
+        <p>Найдите внешний ключ в таблице students и определите, с каким полем таблицы groups он связан.</p>
+        <div id="task-tools"></div>
+      </aside>
       <section class="canvas" aria-labelledby="schema-title">
         <h2 id="schema-title">Схема базы данных</h2>
         <div id="tables" class="tables"></div>
@@ -27,6 +59,7 @@
       </aside>
     </div>
     <p id="status" role="status"></p>
+    </section>
   </main>
   <dialog id="editor" aria-labelledby="editor-title">
     <form id="table-form">
@@ -34,10 +67,22 @@
       <label>Имя таблицы <input name="name" required pattern="[A-Za-z_][A-Za-z0-9_]*" placeholder="Например, courses"></label>
       <small>Латинские буквы, цифры и подчёркивание. Первый символ — буква или подчёркивание.</small>
       <p>Таблица получит поле <code>id</code> типа INTEGER в качестве первичного ключа.</p>
+      <fieldset>
+        <legend>Дополнительные поля</legend>
+        <div id="fields"></div>
+        <button id="add-field" class="secondary" type="button">+ Добавить поле</button>
+      </fieldset>
       <label>Связь с другой таблицей <select name="target" id="target"></select></label>
       <p id="error" role="alert"></p>
       <div class="actions"><button id="cancel" class="secondary" type="button">Отмена</button><button type="submit">Сохранить</button></div>
     </form>
   </dialog>
+  <template id="field-template">
+    <div class="field-row">
+      <label>Имя поля <input name="field-name" required pattern="[A-Za-z_][A-Za-z0-9_]*"></label>
+      <label>Тип <select name="field-type"><option>TEXT</option><option>INTEGER</option><option>REAL</option></select></label>
+      <button class="secondary remove-field" type="button">Убрать поле</button>
+    </div>
+  </template>
 </body>
 </html>
