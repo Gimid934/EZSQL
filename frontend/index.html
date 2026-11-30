@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Схема базы данных · EZ SQL</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="schema.js" defer></script>
+</head>
+<body>
+  <header class="topbar"><strong>EZ<span>SQL</span></strong><span>Учебная база данных</span></header>
+  <main>
+    <div class="page-heading">
+      <div><p class="eyebrow">Конструктор БД</p><h1>Университет</h1><p>Изучите связь между студентами и группами или добавьте свою таблицу.</p></div>
+      <button id="add" type="button">+ Добавить таблицу</button>
+    </div>
+    <div class="workspace">
+      <section class="canvas" aria-labelledby="schema-title">
+        <h2 id="schema-title">Схема базы данных</h2>
+        <div id="tables" class="tables"></div>
+      </section>
+      <aside class="guide">
+        <h2>Как связаны таблицы</h2>
+        <ul id="relations"></ul>
+        <p><strong>PK</strong> — ключ, который отличает одну строку от другой.</p>
+        <p><strong>FK</strong> — ссылка на ключ в другой таблице.</p>
+      </aside>
+    </div>
+    <p id="status" role="status"></p>
+  </main>
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form id="table-form">
+      <h2 id="editor-title">Новая таблица</h2>
+      <label>Имя таблицы <input name="name" required pattern="[A-Za-z_][A-Za-z0-9_]*" placeholder="Например, courses"></label>
+      <small>Латинские буквы, цифры и подчёркивание. Первый символ — буква или подчёркивание.</small>
+      <p>Таблица получит поле <code>id</code> типа INTEGER в качестве первичного ключа.</p>
+      <label>Связь с другой таблицей <select name="target" id="target"></select></label>
+      <p id="error" role="alert"></p>
+      <div class="actions"><button id="cancel" class="secondary" type="button">Отмена</button><button type="submit">Сохранить</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
