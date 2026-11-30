@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="api-base" content="http://127.0.0.1:8000">
+  <title>EZ SQL · Учебная среда</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="schema.js" defer></script>
+  <script src="api.js" defer></script>
+  <script src="workspace-api.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <strong>EZ<span>SQL</span></strong>
+    <nav aria-label="Разделы">
+      <a href="#home" data-page="home" aria-current="page">Главная</a>
+      <a href="#tasks" data-page="tasks">Задания</a>
+      <a href="#workspace" data-page="workspace">Конструктор БД</a>
+    </nav>
+  </header>
+  <main>
+    <section id="home" class="view home-layout">
+      <div class="hero">
+        <h1>Изучайте базы данных на практике</h1>
+        <p>EZ SQL помогает разобраться в устройстве баз данных. Начните со схемы «Университет» и проследите, как студенты связаны со своими группами.</p>
+        <ul class="home-features">
+          <li><strong>Соберите схему.</strong> Добавьте таблицы и поля с типами TEXT, INTEGER и REAL.</li>
+          <li><strong>Проследите связи.</strong> Стрелки показывают, к какому полю ведёт внешний ключ.</li>
+          <li><strong>Попрактикуйтесь.</strong> Откройте задание «Студенты и группы» в конструкторе.</li>
+        </ul>
+        <div class="hero-actions">
+          <a class="button" href="#workspace">Открыть конструктор</a>
+          <a class="button secondary" href="#tasks">Перейти к заданиям</a>
+        </div>
+      </div>
+      <svg class="home-diagram" viewBox="0 0 480 380" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="database-fill" x2="0" y2="1">
+            <stop stop-color="#f6f8ff"/>
+            <stop offset="1" stop-color="#ccd7ff"/>
+          </linearGradient>
+          <symbol id="database-icon" viewBox="0 0 120 102">
+            <g stroke="#4457b7" stroke-width="2.5">
+              <path d="M5 22v58c0 12 25 21 55 21s55-9 55-21V22" fill="url(#database-fill)"/>
+              <path d="M5 42c0 12 25 21 55 21s55-9 55-21M5 61c0 12 25 21 55 21s55-9 55-21" fill="none"/>
+              <ellipse cx="60" cy="22" rx="55" ry="20" fill="#e1e8ff"/>
+            </g>
+          </symbol>
+          <marker id="home-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M1 1l7 4-7 4" fill="none" stroke="#6674c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </marker>
+        </defs>
+        <ellipse cx="240" cy="332" rx="192" ry="24" fill="#e8edfb"/>
+        <g fill="none" stroke="#6674c9" stroke-width="3" marker-end="url(#home-arrow)">
+          <path d="M240 176v14q0 12-12 12H130q-12 0-12 12v23"/>
+          <path d="M240 176v14q0 12 12 12h98q12 0 12 12v23"/>
+        </g>
+        <use href="#database-icon" x="146" y="12" width="188" height="160"/>
+        <use href="#database-icon" x="65" y="248" width="106" height="90"/>
+        <use href="#database-icon" x="309" y="248" width="106" height="90"/>
+      </svg>
+    </section>
+    <section id="tasks" class="view" hidden>
+      <h1>Задания</h1>
+      <p id="lessons-status" role="status"></p>
+      <button id="reload-lessons" type="button" class="secondary">Обновить задания</button>
+      <article id="lesson-card" class="task-card" hidden>
+        <h2 id="lesson-title"></h2>
+        <p id="lesson-instructions"></p>
+        <p id="lesson-progress"></p>
+        <a class="button" href="#task-university">Открыть задание</a>
+      </article>
+    </section>
+    <section id="workspace" class="view" hidden>
+      <header class="task-strip">
+        <h1 id="workspace-title">Университет</h1>
+        <p id="workspace-description">Добавьте таблицу или изучите связи готовой схемы.</p>
+        <a id="back-to-tasks" href="#tasks" hidden>← К заданиям</a>
+      </header>
+      <div class="workspace">
+      <aside id="task-sidebar" class="task-sidebar" aria-label="Боковая панель конструктора">
+        <div class="sql-heading">
+          <label for="schema-sql">SQL схемы</label>
+          <button id="copy-sql" type="button" class="secondary">Копировать</button>
+        </div>
+        <textarea id="schema-sql" readonly spellcheck="false" wrap="off" rows="12"></textarea>
+        <p id="copy-status" role="status"></p>
+        <div id="task-tools"></div>
+      </aside>
+      <div class="work-area">
+        <div id="project-controls" class="project-controls">
+          <label>Сохранённые проекты <select id="projects"></select></label>
+          <button id="open-project" type="button" class="secondary">Открыть</button>
+          <button id="create-project" type="button" class="secondary">Создать «Университет»</button>
+          <button id="save-project" type="button" disabled>Сохранить схему</button>
+          <button id="reload-projects" type="button" class="secondary">Обновить список</button>
+        </div>
+        <p id="project-status" role="status"></p>
+        <div class="canvas-heading">
+          <h2>Схема базы данных</h2>
+          <div class="zoom-controls">
+            <button type="button" id="zoom-out" aria-label="Уменьшить масштаб">−</button>
+            <button type="button" id="zoom-reset" aria-label="Восстановить масштаб">100%</button>
+            <button type="button" id="zoom-in" aria-label="Увеличить масштаб">+</button>
+          </div>
+        </div>
+        <div id="canvas" class="canvas" tabindex="0" aria-label="Рабочее поле схемы">
+          <div id="extent">
+            <div id="tables" class="tables">
+              <svg class="connections" aria-hidden="true">
+                <defs><marker id="fk-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10 Z" fill="#485bb2"/></marker></defs>
+                <g id="connection-paths"></g>
+              </svg>
+            </div>
+          </div>
+        </div>
+        <div id="palette" class="palette" role="group" aria-label="Инструменты схемы">
+          <button type="button" draggable="true" data-tool="table"><b>⊞</b>Таблица</button>
+          <button type="button" draggable="true" data-tool="courses"><b>▤</b>Шаблон «Курсы»</button>
+          <button type="button" draggable="true" data-tool="TEXT"><b>Aa</b>TEXT</button>
+          <button type="button" draggable="true" data-tool="INTEGER"><b>123</b>INTEGER</button>
+          <button type="button" draggable="true" data-tool="REAL"><b>1.5</b>REAL</button>
+          <button type="button" draggable="true" data-tool="relation"><b>↗</b>Связь FK</button>
+        </div>
+        <p id="status" role="status">Перетаскивайте таблицы за заголовки, а полотно — за свободное место.</p>
+        <details class="relations"><summary>Связи таблиц</summary><ul id="relations"></ul></details>
+        <section class="query-panel" aria-labelledby="query-title">
+          <h2 id="query-title">Визуальный SELECT</h2>
+          <form id="query-form">
+            <label>Таблица <select id="query-table" required></select></label>
+            <label>Связь JOIN <select id="query-join"></select></label>
+            <fieldset><legend>Поля результата</legend><div id="query-fields"></div></fieldset>
+            <div class="query-options">
+              <label>Поле фильтра <select id="filter-field"></select></label>
+              <label>Условие <select id="filter-op"><option>=</option><option>!=</option><option>&gt;</option><option>&gt;=</option><option>&lt;</option><option>&lt;=</option></select></label>
+              <label>Значение <input id="filter-value"></label>
+              <label>Сортировка <select id="sort-field"></select></label>
+              <label>Порядок <select id="sort-direction"><option value="ASC">По возрастанию</option><option value="DESC">По убыванию</option></select></label>
+              <label>Лимит <input id="query-limit" type="number" min="1" max="100" value="100" required></label>
+            </div>
+            <button id="submit-query" type="submit" disabled>Выполнить SELECT</button>
+          </form>
+          <p id="query-status" role="status"></p>
+          <div id="query-result" hidden>
+            <pre id="result-sql"></pre>
+            <p id="result-explanation"></p>
+            <div class="result-scroll"><table id="result-table" aria-label="Результат SELECT"></table></div>
+          </div>
+        </section>
+      </div>
+      </div>
+    </section>
+  </main>
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form id="table-form">
+      <h2 id="editor-title">Новая таблица</h2>
+      <label>Имя таблицы <input name="name" required pattern="[A-Za-z_][A-Za-z0-9_]*" placeholder="Например, courses"></label>
+      <small>Латинские буквы, цифры и подчёркивание. Первый символ — буква или подчёркивание.</small>
+      <p>Таблица получит поле <code>id</code> типа INTEGER в качестве первичного ключа.</p>
+      <label id="existing-table" hidden>Таблица <select id="table-picker"></select></label>
+      <fieldset>
+        <legend>Дополнительные поля</legend>
+        <div id="fields"></div>
+        <button id="add-field" class="secondary" type="button">+ Добавить поле</button>
+      </fieldset>
+      <label>Связь с другой таблицей <select name="target" id="target"></select></label>
+      <p id="error" role="alert"></p>
+      <div class="actions"><button id="cancel" class="secondary" type="button">Отмена</button><button type="submit">Сохранить</button></div>
+    </form>
+  </dialog>
+  <template id="field-template">
+    <div class="field-row">
+      <label>Имя поля <input name="field-name" required pattern="[A-Za-z_][A-Za-z0-9_]*"></label>
+      <label>Тип <select name="field-type"><option>TEXT</option><option>INTEGER</option><option>REAL</option></select></label>
+      <button class="secondary remove-field" type="button">Убрать поле</button>
+    </div>
+  </template>
+</body>
+</html>
