@@ -26,6 +26,9 @@ const palette = document.querySelector("#palette");
 const canvas = document.querySelector("#canvas");
 const extent = document.querySelector("#extent");
 const cards = document.querySelector("#tables");
+const connectionPaths = document.querySelector("#connection-paths");
+const tableCards = new Map();
+const svgNamespace = "http://www.w3.org/2000/svg";
 const zoomReset = document.querySelector("#zoom-reset");
 const tablePicker = document.querySelector("#table-picker");
 const nameInput = form.elements.namedItem("name");
@@ -37,6 +40,7 @@ let draggedTool;
 let activeTool;
 let dropPosition;
 let returnFocus;
+let gesture;
 
 function showPage() {
   const route = location.hash.slice(1);
@@ -52,10 +56,10 @@ function showPage() {
     ? "Найдите внешний ключ в students и определите, с каким полем groups он связан."
     : "Добавьте таблицу или изучите связи готовой схемы.";
   document.querySelector("#back-to-tasks").hidden = !taskOpen;
+  if (page === "workspace") drawConnections();
 }
 
 window.addEventListener("hashchange", showPage);
-showPage();
 
 function element(tag, value, className = "") {
   const node = document.createElement(tag);
@@ -66,16 +70,27 @@ function element(tag, value, className = "") {
 
 function render() {
   const relations = document.querySelector("#relations");
-  cards.replaceChildren();
+  for (const card of tableCards.values()) card.remove();
+  tableCards.clear();
   relations.replaceChildren();
   for (const table of tables) {
     const card = element("article", "", "table-card");
-    const position = positions.get(table.id);
     card.dataset.tableId = table.id;
-    card.style.left = `${position.x}px`;
-    card.style.top = `${position.y}px`;
+    tableCards.set(table.id, card);
+    placeCard(card, positions.get(table.id));
     const list = element("ul", "");
-    card.append(element("h3", table.name), list);
+    const heading = element("h3", table.name);
+    heading.tabIndex = 0;
+    heading.setAttribute("aria-label", `${table.name}, перемещение клавишами со стрелками`);
+    heading.addEventListener("keydown", (event) => {
+      const step = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16] }[event.key];
+      if (!Array.isArray(step)) return;
+      event.preventDefault();
+      const { x, y } = positions.get(table.id);
+      moveCard(card, x + step[0], y + step[1]);
+      heading.scrollIntoView({ block: "nearest", inline: "nearest" });
+    });
+    card.append(heading, list);
     for (const field of table.columns) {
       const row = element("li", "");
       row.append(element("code", field.name));
@@ -89,6 +104,49 @@ function render() {
     }
     cards.append(card);
   }
+  drawConnections();
+}
+
+function placeCard(card, position) {
+  card.style.left = `${position.x}px`;
+  card.style.top = `${position.y}px`;
+}
+
+function drawConnections() {
+  connectionPaths.replaceChildren();
+  for (const table of tables) {
+    const source = tableCards.get(table.id);
+    table.columns.forEach((column, index) => {
+      if (!column.references) return;
+      const { tableId, columnId } = column.references;
+      const destination = tableCards.get(tableId);
+      if (!destination) return;
+      const destinationIndex = tables.find((item) => item.id === tableId).columns.findIndex((field) => field.id === columnId);
+      if (destinationIndex < 0) return;
+      const start = positions.get(table.id);
+      const end = positions.get(tableId);
+      const toRight = end.x + destination.offsetWidth / 2 >= start.x + source.offsetWidth / 2;
+      const x1 = start.x + (toRight ? source.offsetWidth : 0);
+      const x2 = end.x + (toRight ? 0 : destination.offsetWidth);
+      const fromRow = source.querySelectorAll("li")[index];
+      const toRow = destination.querySelectorAll("li")[destinationIndex];
+      const y1 = start.y + fromRow.offsetTop + fromRow.offsetHeight / 2;
+      const y2 = end.y + toRow.offsetTop + toRow.offsetHeight / 2;
+      const bend = Math.max(28, Math.abs(x2 - x1) / 2) * (toRight ? 1 : -1);
+      const path = document.createElementNS(svgNamespace, "path");
+      path.setAttribute("d", `M ${x1} ${y1} C ${x1 + bend} ${y1}, ${x2 - bend} ${y2}, ${x2} ${y2}`);
+      path.setAttribute("marker-end", "url(#fk-arrow)");
+      connectionPaths.append(path);
+    });
+  }
+}
+
+function moveCard(card, x, y) {
+  const position = { x: Math.max(0, x), y: Math.max(0, y) };
+  positions.set(card.dataset.tableId, position);
+  placeCard(card, position);
+  resizeExtent();
+  drawConnections();
 }
 
 function openTool(tool, tableId, position, trigger) {
@@ -175,16 +233,54 @@ function zoom(next, x = canvas.clientWidth / 2, y = canvas.clientHeight / 2) {
   const worldY = (canvas.scrollTop + y) / scale;
   scale = Math.max(0.5, Math.min(2, next));
   cards.style.transform = `scale(${scale})`;
-  const width = Math.max(1400, ...Array.from(cards.children, (card) => card.offsetLeft + card.offsetWidth + 32));
-  const height = Math.max(900, ...Array.from(cards.children, (card) => card.offsetTop + card.offsetHeight + 32));
-  cards.style.width = `${width}px`;
-  cards.style.height = `${height}px`;
-  extent.style.width = `${width * scale}px`;
-  extent.style.height = `${height * scale}px`;
+  resizeExtent();
   canvas.scrollLeft = worldX * scale - x;
   canvas.scrollTop = worldY * scale - y;
   zoomReset.textContent = `${Math.round(scale * 100)}%`;
 }
+
+function resizeExtent() {
+  const width = Math.max(1400, ...Array.from(tableCards.values(), (card) => card.offsetLeft + card.offsetWidth + 32));
+  const height = Math.max(900, ...Array.from(tableCards.values(), (card) => card.offsetTop + card.offsetHeight + 32));
+  cards.style.width = `${width}px`;
+  cards.style.height = `${height}px`;
+  extent.style.width = `${width * scale}px`;
+  extent.style.height = `${height * scale}px`;
+}
+
+canvas.addEventListener("pointerdown", (event) => {
+  if (event.button !== 0 || !event.isPrimary || gesture || !extent.contains(event.target)) return;
+  const card = event.target.closest("[data-table-id]");
+  if (card && !event.target.closest("h3")) return;
+  const origin = card ? positions.get(card.dataset.tableId) : { x: canvas.scrollLeft, y: canvas.scrollTop };
+  gesture = { card, origin, x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+  canvas.setPointerCapture(event.pointerId);
+  canvas.classList.add("is-moving");
+  card?.classList.add("is-moving");
+});
+
+canvas.addEventListener("pointermove", (event) => {
+  if (gesture?.pointerId !== event.pointerId) return;
+  const dx = event.clientX - gesture.x;
+  const dy = event.clientY - gesture.y;
+  if (gesture.card) {
+    moveCard(gesture.card, gesture.origin.x + dx / scale, gesture.origin.y + dy / scale);
+  } else {
+    canvas.scrollLeft = gesture.origin.x - dx;
+    canvas.scrollTop = gesture.origin.y - dy;
+  }
+});
+
+function stopGesture(event) {
+  if (gesture?.pointerId !== event.pointerId) return;
+  gesture.card?.classList.remove("is-moving");
+  canvas.classList.remove("is-moving");
+  gesture = null;
+}
+
+canvas.addEventListener("pointerup", stopGesture);
+canvas.addEventListener("pointercancel", stopGesture);
+canvas.addEventListener("lostpointercapture", stopGesture);
 
 canvas.addEventListener("wheel", (event) => {
   if (event.ctrlKey || !event.deltaY) return;
@@ -246,3 +342,4 @@ form.addEventListener("submit", (event) => {
 });
 
 render();
+showPage();

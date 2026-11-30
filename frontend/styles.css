@@ -38,9 +38,12 @@ main:has(#workspace:not([hidden])) { max-width: none; padding: 0; }
 .canvas-heading h2 { margin: 0; }
 .zoom-controls { display: flex; gap: .2rem; }
 .zoom-controls button { padding: .3rem .55rem; background: #e0e6f9; color: #23315d; font-variant-numeric: tabular-nums; }
-.canvas { height: clamp(20rem, 57vh, 60rem); overflow: auto; border: 1px solid #bac6e6; border-radius: .65rem .65rem 0 0; background: #eef1fa; }
+.canvas { height: clamp(20rem, 57vh, 60rem); overflow: auto; border: 1px solid #bac6e6; border-radius: .65rem .65rem 0 0; background: #eef1fa; cursor: grab; }
+.canvas.is-moving, .canvas.is-moving * { cursor: grabbing; user-select: none; }
 #extent { overflow: clip; width: 1400px; height: 900px; }
 .tables { position: relative; width: 1400px; height: 900px; transform-origin: 0 0; background: radial-gradient(#c4cce5 1px, #eef1fa 1px) 0 0 / 16px 16px; }
+.connections { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.connections g { fill: none; stroke: #485bb2; stroke-width: 2; }
 .palette { display: flex; gap: .4rem; overflow-x: auto; padding: .55rem; border-radius: 0 0 .65rem .65rem; background: #182340; }
 .palette button { display: grid; justify-items: center; gap: .2rem; white-space: nowrap; padding: .45rem .65rem; background: #34426c; font-size: .82rem; cursor: grab; }
 .palette button:hover { background: #475987; }
@@ -50,8 +53,9 @@ main:has(#workspace:not([hidden])) { max-width: none; padding: 0; }
 .relations ul { overflow-wrap: anywhere; }
 dialog { border: 1px solid #dce1ed; border-radius: 1rem; padding: 1.25rem; }
 dialog, .table-card { background: #fff; }
-.table-card { position: absolute; width: 236px; border: 1px solid #bdc9eb; border-radius: .75rem; overflow: hidden; box-shadow: 0 6px 16px #17213a16; }
-.table-card h3 { margin: 0; background: #e3e9ff; padding: .75rem; overflow-wrap: anywhere; }
+.table-card { position: absolute; width: 236px; border: 1px solid #bdc9eb; border-radius: .75rem; overflow: hidden; box-shadow: 0 6px 16px #17213a16; cursor: default; }
+.table-card.is-moving { z-index: 1; }
+.table-card h3 { margin: 0; background: #e3e9ff; padding: .75rem; overflow-wrap: anywhere; cursor: grab; user-select: none; }
 .table-card ul { margin: 0; padding: 0; list-style: none; }
 .table-card li { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; padding: .55rem .75rem; border-top: 1px solid #edf0f7; }
 code { overflow-wrap: anywhere; }
