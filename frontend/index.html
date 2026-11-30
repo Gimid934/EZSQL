@@ -74,6 +74,12 @@
       </header>
       <div class="workspace">
       <aside id="task-sidebar" class="task-sidebar" aria-label="Боковая панель конструктора">
+        <div class="sql-heading">
+          <label for="schema-sql">SQL схемы</label>
+          <button id="copy-sql" type="button" class="secondary">Копировать</button>
+        </div>
+        <textarea id="schema-sql" readonly spellcheck="false" wrap="off" rows="12"></textarea>
+        <p id="copy-status" role="status"></p>
         <div id="task-tools"></div>
       </aside>
       <div class="work-area">
