@@ -17,15 +17,46 @@
     </nav>
   </header>
   <main>
-    <section id="home" class="view">
+    <section id="home" class="view home-layout">
       <div class="hero">
         <h1>Изучайте базы данных на практике</h1>
-        <p>Создавайте таблицы, выбирайте типы полей и связывайте таблицы по ключам. Начните со схемы «Университет» или откройте учебное задание.</p>
+        <p>EZ SQL помогает разобраться в устройстве баз данных. Начните со схемы «Университет» и проследите, как студенты связаны со своими группами.</p>
+        <ul class="home-features">
+          <li><strong>Соберите схему.</strong> Добавьте таблицы и поля с типами TEXT, INTEGER и REAL.</li>
+          <li><strong>Проследите связи.</strong> Стрелки показывают, к какому полю ведёт внешний ключ.</li>
+          <li><strong>Попрактикуйтесь.</strong> Откройте задание «Студенты и группы» в конструкторе.</li>
+        </ul>
         <div class="hero-actions">
           <a class="button" href="#workspace">Открыть конструктор</a>
           <a class="button secondary" href="#tasks">Перейти к заданиям</a>
         </div>
       </div>
+      <svg class="home-diagram" viewBox="0 0 480 380" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="database-fill" x2="0" y2="1">
+            <stop stop-color="#f6f8ff"/>
+            <stop offset="1" stop-color="#ccd7ff"/>
+          </linearGradient>
+          <symbol id="database-icon" viewBox="0 0 120 102">
+            <g stroke="#4457b7" stroke-width="2.5">
+              <path d="M5 22v58c0 12 25 21 55 21s55-9 55-21V22" fill="url(#database-fill)"/>
+              <path d="M5 42c0 12 25 21 55 21s55-9 55-21M5 61c0 12 25 21 55 21s55-9 55-21" fill="none"/>
+              <ellipse cx="60" cy="22" rx="55" ry="20" fill="#e1e8ff"/>
+            </g>
+          </symbol>
+          <marker id="home-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M1 1l7 4-7 4" fill="none" stroke="#6674c9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </marker>
+        </defs>
+        <ellipse cx="240" cy="332" rx="192" ry="24" fill="#e8edfb"/>
+        <g fill="none" stroke="#6674c9" stroke-width="3" marker-end="url(#home-arrow)">
+          <path d="M240 176v14q0 12-12 12H130q-12 0-12 12v23"/>
+          <path d="M240 176v14q0 12 12 12h98q12 0 12 12v23"/>
+        </g>
+        <use href="#database-icon" x="146" y="12" width="188" height="160"/>
+        <use href="#database-icon" x="65" y="248" width="106" height="90"/>
+        <use href="#database-icon" x="309" y="248" width="106" height="90"/>
+      </svg>
     </section>
     <section id="tasks" class="view" hidden>
       <h1>Задания</h1>

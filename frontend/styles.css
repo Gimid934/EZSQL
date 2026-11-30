@@ -20,8 +20,12 @@ body { margin: 0; }
 .topbar a { color: #e8edff; text-decoration: none; padding: .5rem .7rem; border-radius: .4rem; }
 .topbar a:hover, .topbar a[aria-current] { background: #394771; }
 main { max-width: 74.5rem; margin: auto; padding: 2rem 1.25rem; }
-.hero { border-radius: 1.25rem; padding: clamp(1.25rem, 6vw, 4rem); background: linear-gradient(135deg, #e1e7ff, #f8faff); }
+.home-layout:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: center; gap: clamp(1rem, 5vw, 4rem); }
+.hero { border: 1px solid #d5def7; border-radius: 1.5rem; padding: clamp(1.25rem, 4vw, 3rem); background: linear-gradient(135deg, #e1e7ff, #f8faff); }
 .hero p { max-width: 38rem; }
+.home-features { padding-inline-start: 1.15rem; }
+.home-features li + li { margin-top: .5rem; }
+.home-diagram { display: block; width: 100%; max-width: 30rem; justify-self: center; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1.5rem; }
 .task-card { margin-top: 1rem; max-width: 38rem; background: white; border: 1px solid #dce1ed; border-radius: 1rem; padding: 1.25rem; }
 h1 { margin: .2rem 0; font-size: clamp(2rem, 5vw, 3.25rem); letter-spacing: -.05em; }
@@ -77,6 +81,8 @@ fieldset { margin: 0 0 .75rem; border: 1px solid #dce1ed; min-width: 0; }
 .remove-field { grid-column: 1 / -1; justify-self: start; }
 #error { color: #a02235; }
 @media (max-width: 650px) {
+  .home-layout:not([hidden]) { grid-template-columns: minmax(0, 1fr); }
+  .home-diagram { max-width: 21rem; }
   .topbar { flex-wrap: wrap; gap: .5rem; }
   .workspace { grid-template-columns: minmax(2rem, 12%) minmax(0, 1fr); }
   .workspace .task-sidebar { padding: .25rem; }
