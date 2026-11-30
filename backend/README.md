@@ -11,6 +11,14 @@ backend/.venv/Scripts/python -m uvicorn backend.app:app --reload
 backend/.venv/Scripts/python -m pytest backend/tests -q
 ```
 
+Для подключения отдельного frontend запустите `backend/.venv/Scripts/python -m backend`.
+Сервер слушает `http://127.0.0.1:8000`, Swagger UI доступен по `/docs`.
+Порт можно изменить через `--port 8001`, каталог данных — через `--data-dir backend/data`.
+Сервер привязан к loopback. Frontend на порту 8765 обращается к абсолютному API URL;
+относительный `/api` без прокси попадёт на статический сервер frontend.
+
+Порядок интеграции и вопросы для согласования: [передача frontend](../docs/handoffs/backend-api-integration.md).
+
 API: `GET /api/projects`, `POST /api/projects`, `GET /api/projects/{id}`, `PUT /api/projects/{id}/schema`.
 Создание: `{"name":"Университет","template":"university"}`; без template создаётся пустой проект.
 Сохранение: `{"revision":1,"schema":{"tables":[...]}}`. Ответ содержит новую revision.
