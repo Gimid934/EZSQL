@@ -28,6 +28,9 @@ main { max-width: 74.5rem; margin: auto; padding: 2rem 1.25rem; }
 .home-diagram { display: block; width: 100%; max-width: 30rem; justify-self: center; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1.5rem; }
 .task-card { margin-top: 1rem; max-width: 38rem; background: white; border: 1px solid #dce1ed; border-radius: 1rem; padding: 1.25rem; }
+.lesson-catalog { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: .85rem; margin-top: 1rem; }
+.lesson-catalog .task-card { display: flex; flex-direction: column; align-items: flex-start; margin: 0; max-width: none; }
+.lesson-state { margin: auto 0 .45rem; color: #464fc0; font-size: .85rem; font-weight: 650; }
 h1 { margin: .2rem 0; font-size: clamp(2rem, 5vw, 3.25rem); letter-spacing: -.05em; }
 h2 { font-size: 1.05rem; margin: 0 0 1rem; }
 main:has(#workspace:not([hidden])) { max-width: none; padding: 0; }
@@ -40,8 +43,8 @@ main:has(#workspace:not([hidden])) { max-width: none; padding: 0; }
 .task-sidebar { min-width: 0; padding: 1rem; }
 .sql-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .45rem; margin-bottom: .65rem; }
 .sql-heading button { padding: .3rem .55rem; font-size: .85rem; }
-#schema-sql { display: block; width: 100%; padding: .75rem; border: 1px solid #bdc9eb; border-radius: .55rem; resize: vertical; color: #e8edff; background: #182340; font: .85rem/1.6 ui-monospace, Consolas, monospace; }
-#copy-status { margin: .4rem 0 0; min-height: 1.5em; font-size: .82rem; }
+.sql-preview { display: block; width: 100%; padding: .75rem; border: 1px solid #bdc9eb; border-radius: .55rem; resize: vertical; color: #e8edff; background: #182340; font: .85rem/1.6 ui-monospace, Consolas, monospace; }
+.sql-copy-status { margin: .4rem 0 0; min-height: 1.5em; font-size: .82rem; }
 .work-area { min-width: 0; padding: .8rem 1rem; }
 .canvas-heading { display: flex; align-items: center; justify-content: space-between; gap: .55rem; margin-bottom: .65rem; }
 .canvas-heading h2 { margin: 0; }
@@ -96,8 +99,7 @@ fieldset { margin: 0 0 .75rem; border: 1px solid #dce1ed; min-width: 0; }
 .query-field { display: flex; align-items: center; font-weight: normal; }
 .query-field input { width: auto; }
 button:disabled { opacity: .55; cursor: default; }
-.result-scroll, #result-sql { overflow: auto; }
-#result-sql { padding: .8rem; background: #e8ecf7; border-radius: .5rem; }
+.result-scroll { overflow: auto; }
 #result-table { border-collapse: collapse; }
 #result-table :is(th, td) { border: 1px solid #dce1ed; padding: .35rem .65rem; text-align: left; }
 @media (max-width: 650px) {
@@ -106,6 +108,6 @@ button:disabled { opacity: .55; cursor: default; }
   .topbar { flex-wrap: wrap; gap: .5rem; }
   .workspace { grid-template-columns: minmax(0, 1fr); }
   .workspace .task-sidebar { padding: .75rem; border-right: 0; border-bottom: 1px solid #cdd6ef; }
-  #schema-sql { height: 8rem; }
+  .sql-preview { height: 8rem; }
   .work-area { padding: .55rem; }
 }

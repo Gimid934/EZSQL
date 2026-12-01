@@ -11,19 +11,34 @@ const filterField = byId("filter-field");
 const sortField = byId("sort-field");
 const queryFields = byId("query-fields");
 const previewTables = tables;
+let serverLessons = new Map();
+let completedExercises = null;
 let project;
-let lesson;
 let dirty = false;
 let previewDirty = false;
 let projectBusy = false;
 let projectsLoaded = false;
 let lessonsBusy = false;
+let lessonsLoaded = false;
+let lessonsError = "";
+const emptyLessonTables = [];
 let queryBusy = false;
 let visibleSchema;
 let joins = [];
 let availableFields = [];
 
-const isTask = () => location.hash === "#task-university";
+const taskId = () => location.hash === "#task-university" ? "students-by-group"
+  : location.hash.startsWith("#task/") ? location.hash.slice(6) : null;
+const isTask = () => taskId() !== null;
+const activeLesson = () => serverLessons.get(taskId());
+
+function setSqlPreview(id, sql) {
+  const field = byId(id);
+  const value = typeof sql === "string" ? sql : "";
+  if (field.value === value) return;
+  field.value = value;
+  byId(id + "-status").textContent = "";
+}
 const projectView = () => location.hash === "#workspace";
 const rememberProject = (id) => {
   try { localStorage.setItem("ezsql.projectId", id); } catch { /* Storage can be unavailable. */ }
@@ -37,7 +52,7 @@ function updateControls() {
   byId("open-project").disabled = projectBusy || !projectList.value;
   for (const id of ["projects", "create-project", "reload-projects"]) byId(id).disabled = projectBusy;
   byId("save-project").disabled = projectBusy || !project || !dirty;
-  byId("submit-query").disabled = queryBusy || (isTask() ? !lesson : projectBusy || !project || dirty);
+  byId("submit-query").disabled = queryBusy || (isTask() ? !serverLessons.has(taskId()) : projectBusy || !project || dirty);
   for (const tool of palette.querySelectorAll("button")) {
     tool.disabled = projectBusy || isTask();
     tool.draggable = !tool.disabled;
@@ -112,6 +127,8 @@ byId("save-project").addEventListener("click", () => projectAction(async () => {
 }));
 
 document.addEventListener("schema-change", () => {
+  setSqlPreview("query-sql");
+  setSqlPreview("schema-sql");
   byId("query-result").hidden = true;
   queryStatus.textContent = "";
   if (project) {
@@ -127,12 +144,15 @@ document.addEventListener("schema-change", () => {
 
 function syncWorkspace() {
   const task = isTask();
+  const lesson = activeLesson();
+  setSqlPreview("schema-sql", task ? lesson?.schemaSql : dirty ? "" : project?.schemaSql);
   byId("project-controls").hidden = task;
   projectStatus.hidden = task;
   palette.hidden = task;
   status.hidden = task;
-  const next = task ? lesson?.schema.tables ?? [] : project?.schema.tables ?? previewTables;
+  const next = task ? lesson?.schema.tables ?? emptyLessonTables : project?.schema.tables ?? previewTables;
   if (visibleSchema !== next) {
+    setSqlPreview("query-sql");
     byId("query-result").hidden = true;
     queryStatus.textContent = "";
     visibleSchema = next;
@@ -145,41 +165,58 @@ function syncWorkspace() {
   }
   if (task) {
     byId("workspace-title").textContent = lesson?.title ?? "Задание";
-    byId("workspace-description").textContent = lesson?.instructions ?? byId("lessons-status").textContent;
-  } else if (project) {
-    byId("workspace-title").textContent = project.name;
+    byId("workspace-description").textContent = lesson?.instructions ?? (lessonsBusy
+      ? "Загружаем задание…" : lessonsError || "Задание не найдено.");
+    byId("task-tools").textContent = lesson && completedExercises?.has(lesson.id) ? "Задание выполнено." : "";
+  } else {
+    byId("task-tools").textContent = "";
+    if (project) byId("workspace-title").textContent = project.name;
   }
   byId("submit-query").textContent = task ? "Проверить решение" : "Выполнить SELECT";
   byId("query-limit").closest("label").hidden = task;
   updateControls();
 }
 
-function showProgress(progress) {
-  byId("lesson-progress").textContent = progress.completedExerciseIds.includes(lesson?.id) ? "Выполнено" : "Не выполнено";
+function renderCatalog() {
+  const cards = [...serverLessons.values()].map((item) => {
+    const { id } = item;
+    const card = element("article", "", "task-card");
+    const state = completedExercises?.has(id) ? "Выполнено"
+      : completedExercises ? "Не выполнено" : "Прогресс недоступен";
+    const link = element("a", "Открыть задание", "button");
+    link.href = "#task/" + id;
+    card.append(element("h2", item.title),
+      element("p", item.instructions), element("p", state, "lesson-state"), link);
+    return card;
+  });
+  byId("lesson-catalog").replaceChildren(...cards);
 }
 
 async function loadLessons() {
   if (lessonsBusy) return;
   lessonsBusy = true;
+  lessonsError = "";
+  byId("reload-lessons").disabled = true;
   const message = byId("lessons-status");
   message.textContent = "Загружаем задание…";
   if (isTask()) syncWorkspace();
   try {
     const lessons = await api.lessons();
-    lesson = lessons.find((item) => item.id === "students-by-group");
-    byId("lesson-card").hidden = !lesson;
-    if (lesson) {
-      byId("lesson-title").textContent = lesson.title;
-      byId("lesson-instructions").textContent = lesson.instructions;
-      byId("lesson-progress").textContent = "Загружаем прогресс…";
-      showProgress(await api.progress());
+    serverLessons = new Map(lessons.map((item) => [item.id, item]));
+    lessonsLoaded = true;
+    message.textContent = lessons.length ? "" : "На сервере пока нет заданий.";
+    try {
+      completedExercises = lessons.length ? new Set((await api.progress()).completedExerciseIds) : null;
+    } catch {
+      completedExercises = null;
     }
-    message.textContent = lesson ? "" : "Задание пока недоступно.";
   } catch (error) {
-    message.textContent = error.message;
-    if (lesson) byId("lesson-progress").textContent = "Прогресс недоступен.";
+    lessonsError = error.message;
+    message.textContent = lessonsError;
   } finally {
     lessonsBusy = false;
+    byId("reload-lessons").disabled = false;
+    renderCatalog();
     if (isTask()) syncWorkspace();
   }
 }
@@ -253,7 +290,7 @@ function readQuery() {
 }
 
 function showResult(result) {
-  byId("result-sql").textContent = result.sql;
+  setSqlPreview("query-sql", result.sql);
   byId("result-explanation").textContent = result.explanation;
   const head = document.createElement("thead");
   head.insertRow().append(...result.columns.map((name) => {
@@ -274,20 +311,24 @@ queryForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (byId("submit-query").disabled) return;
   const task = isTask();
+  const exerciseId = taskId();
   const source = visibleSchema;
   const stillVisible = () => task === isTask() && source === visibleSchema && (task || !dirty);
   queryBusy = true;
+  setSqlPreview("query-sql");
   updateControls();
   byId("query-result").hidden = true;
   queryStatus.textContent = "Выполняем запрос…";
   try {
     const query = readQuery();
     if (task) {
-      const attempt = await api.attempt(lesson.id, query);
+      const attempt = await api.attempt(exerciseId, query);
       if (stillVisible()) queryStatus.textContent = attempt.feedback;
       if (attempt.correct) {
-        byId("lesson-progress").textContent = "Выполнено";
-        try { showProgress(await api.progress()); } catch { /* The successful attempt already confirms completion. */ }
+        completedExercises ??= new Set();
+        completedExercises.add(exerciseId);
+        renderCatalog();
+        if (stillVisible()) syncWorkspace();
       }
     } else {
       const result = await api.query(project.id, query);
@@ -302,12 +343,14 @@ queryForm.addEventListener("submit", async (event) => {
 });
 
 function onRouteChange() {
+  setSqlPreview("query-sql");
   queryStatus.textContent = "";
   byId("query-result").hidden = true;
   syncWorkspace();
   if (projectView() && !projectsLoaded) loadProjects();
-  if (location.hash === "#tasks" || (isTask() && !lesson)) loadLessons();
+  if (location.hash === "#tasks" || (isTask() && !lessonsLoaded)) loadLessons();
 }
 
 window.addEventListener("hashchange", onRouteChange);
+renderCatalog();
 onRouteChange();

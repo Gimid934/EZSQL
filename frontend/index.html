@@ -65,12 +65,7 @@
       <h1>Задания</h1>
       <p id="lessons-status" role="status"></p>
       <button id="reload-lessons" type="button" class="secondary">Обновить задания</button>
-      <article id="lesson-card" class="task-card" hidden>
-        <h2 id="lesson-title"></h2>
-        <p id="lesson-instructions"></p>
-        <p id="lesson-progress"></p>
-        <a class="button" href="#task-university">Открыть задание</a>
-      </article>
+      <div id="lesson-catalog" class="lesson-catalog"></div>
     </section>
     <section id="workspace" class="view" hidden>
       <header class="task-strip">
@@ -81,11 +76,17 @@
       <div class="workspace">
       <aside id="task-sidebar" class="task-sidebar" aria-label="Боковая панель конструктора">
         <div class="sql-heading">
-          <label for="schema-sql">SQL схемы</label>
-          <button id="copy-sql" type="button" class="secondary">Копировать</button>
+          <label for="schema-sql">SQL - таблица</label>
+          <button type="button" class="secondary" data-copy-sql="schema-sql">Копировать</button>
         </div>
-        <textarea id="schema-sql" readonly spellcheck="false" wrap="off" rows="12"></textarea>
-        <p id="copy-status" role="status"></p>
+        <textarea id="schema-sql" class="sql-preview" readonly spellcheck="false" wrap="off" rows="12"></textarea>
+        <p id="schema-sql-status" class="sql-copy-status" role="status"></p>
+        <div class="sql-heading">
+          <label for="query-sql">SQL - запрос</label>
+          <button type="button" class="secondary" data-copy-sql="query-sql">Копировать</button>
+        </div>
+        <textarea id="query-sql" class="sql-preview" readonly spellcheck="false" wrap="off" rows="12"></textarea>
+        <p id="query-sql-status" class="sql-copy-status" role="status"></p>
         <div id="task-tools"></div>
       </aside>
       <div class="work-area">
@@ -143,7 +144,6 @@
           </form>
           <p id="query-status" role="status"></p>
           <div id="query-result" hidden>
-            <pre id="result-sql"></pre>
             <p id="result-explanation"></p>
             <div class="result-scroll"><table id="result-table" aria-label="Результат SELECT"></table></div>
           </div>

@@ -27,8 +27,6 @@ const canvas = document.querySelector("#canvas");
 const extent = document.querySelector("#extent");
 const cards = document.querySelector("#tables");
 const connectionPaths = document.querySelector("#connection-paths");
-const sqlPreview = document.querySelector("#schema-sql");
-const copyStatus = document.querySelector("#copy-status");
 const tableCards = new Map();
 const svgNamespace = "http://www.w3.org/2000/svg";
 const zoomReset = document.querySelector("#zoom-reset");
@@ -46,7 +44,7 @@ let gesture;
 
 function showPage() {
   const route = location.hash.slice(1);
-  const taskOpen = route === "task-university";
+  const taskOpen = route === "task-university" || route.startsWith("task/");
   const page = taskOpen || route === "workspace" ? "workspace" : route === "tasks" ? "tasks" : "home";
   for (const view of document.querySelectorAll(".view")) view.hidden = view.id !== page;
   for (const link of document.querySelectorAll("[data-page]")) {
@@ -109,17 +107,21 @@ function render() {
   drawConnections();
 }
 
-document.querySelector("#copy-sql").addEventListener("click", async () => {
-  if (!sqlPreview.value) return;
-  try {
-    await navigator.clipboard.writeText(sqlPreview.value);
-    copyStatus.textContent = "SQL скопирован.";
-  } catch {
-    sqlPreview.focus();
-    sqlPreview.select();
-    copyStatus.textContent = document.execCommand("copy") ? "SQL скопирован." : "Текст выделен. Нажмите Ctrl+C или ⌘C.";
-  }
-});
+for (const button of document.querySelectorAll("[data-copy-sql]")) {
+  const sqlPreview = document.getElementById(button.dataset.copySql);
+  const copyStatus = document.getElementById(sqlPreview.id + "-status");
+  button.addEventListener("click", async () => {
+    if (!sqlPreview.value) return;
+    try {
+      await navigator.clipboard.writeText(sqlPreview.value);
+      copyStatus.textContent = "SQL скопирован.";
+    } catch {
+      sqlPreview.focus();
+      sqlPreview.select();
+      copyStatus.textContent = document.execCommand("copy") ? "SQL скопирован." : "Текст выделен. Нажмите Ctrl+C или ⌘C.";
+    }
+  });
+}
 
 function placeCard(card, position) {
   card.style.left = `${position.x}px`;
