@@ -542,6 +542,34 @@
               "primaryKey": false
             }
           ]
+        },
+        {
+          "id": "travel_notes",
+          "name": "travel_notes",
+          "columns": [
+            {
+              "id": "id",
+              "name": "id",
+              "type": "INTEGER",
+              "primaryKey": true
+            },
+            {
+              "id": "trip_id",
+              "name": "trip_id",
+              "type": "INTEGER",
+              "primaryKey": false,
+              "references": {
+                "tableId": "trips",
+                "columnId": "id"
+              }
+            },
+            {
+              "id": "note",
+              "name": "note",
+              "type": "TEXT",
+              "primaryKey": false
+            }
+          ]
         }
       ]
     },
@@ -559,6 +587,12 @@
         [10, "Лес", 1, 48],
         [11, "Башня", 0, 96],
         [12, "Долина", 0, 110]
+      ],
+      "travel_notes": [
+        [1, 2, "Билет на месте"],
+        [2, 5, "Пешком от остановки"],
+        [3, 7, "Смотровая площадка"],
+        [4, 11, "Вход со двора"]
       ]
     },
     "referenceSql": "SELECT trips.destination, trips.duration_minutes FROM trips WHERE trips.transfers = 0 ORDER BY trips.duration_minutes ASC",
@@ -636,6 +670,34 @@
               "primaryKey": false
             }
           ]
+        },
+        {
+          "id": "watering_log",
+          "name": "watering_log",
+          "columns": [
+            {
+              "id": "id",
+              "name": "id",
+              "type": "INTEGER",
+              "primaryKey": true
+            },
+            {
+              "id": "bed_id",
+              "name": "bed_id",
+              "type": "INTEGER",
+              "primaryKey": false,
+              "references": {
+                "tableId": "beds",
+                "columnId": "id"
+              }
+            },
+            {
+              "id": "liters",
+              "name": "liters",
+              "type": "REAL",
+              "primaryKey": false
+            }
+          ]
         }
       ]
     },
@@ -653,6 +715,12 @@
         [10, "J", 11.9],
         [11, "K", 13.1],
         [12, "L", 8.6]
+      ],
+      "watering_log": [
+        [1, 2, 2.2],
+        [2, 5, 1.8],
+        [3, 9, 3.2],
+        [4, 12, 2.5]
       ]
     },
     "referenceSql": "SELECT beds.label, beds.soil_temp FROM beds WHERE beds.soil_temp < 12.5 ORDER BY beds.soil_temp ASC",
@@ -736,6 +804,62 @@
               "primaryKey": false
             }
           ]
+        },
+        {
+          "id": "shift_sites",
+          "name": "shift_sites",
+          "columns": [
+            {
+              "id": "id",
+              "name": "id",
+              "type": "INTEGER",
+              "primaryKey": true
+            },
+            {
+              "id": "shift_id",
+              "name": "shift_id",
+              "type": "INTEGER",
+              "primaryKey": false,
+              "references": {
+                "tableId": "shifts",
+                "columnId": "id"
+              }
+            },
+            {
+              "id": "address",
+              "name": "address",
+              "type": "TEXT",
+              "primaryKey": false
+            }
+          ]
+        },
+        {
+          "id": "site_contacts",
+          "name": "site_contacts",
+          "columns": [
+            {
+              "id": "id",
+              "name": "id",
+              "type": "INTEGER",
+              "primaryKey": true
+            },
+            {
+              "id": "site_id",
+              "name": "site_id",
+              "type": "INTEGER",
+              "primaryKey": false,
+              "references": {
+                "tableId": "shift_sites",
+                "columnId": "id"
+              }
+            },
+            {
+              "id": "role",
+              "name": "role",
+              "type": "TEXT",
+              "primaryKey": false
+            }
+          ]
         }
       ]
     },
@@ -753,6 +877,17 @@
         [10, "Дежурство", "closed", 14],
         [11, "Звонки", "open", 1],
         [12, "Сбор вещей", "draft", 11]
+      ],
+      "shift_sites": [
+        [1, 1, "Склад № 2"],
+        [2, 2, "Сад у школы"],
+        [3, 5, "Читальный зал"],
+        [4, 7, "Площадь"]
+      ],
+      "site_contacts": [
+        [1, 2, "Координатор"],
+        [2, 3, "Библиотекарь"],
+        [3, 4, "Администратор"]
       ]
     },
     "referenceSql": "SELECT shifts.title, shifts.slots FROM shifts WHERE shifts.status = 'open' ORDER BY shifts.slots DESC",
@@ -851,6 +986,34 @@
               }
             }
           ]
+        },
+        {
+          "id": "exhibit_labels",
+          "name": "exhibit_labels",
+          "columns": [
+            {
+              "id": "id",
+              "name": "id",
+              "type": "INTEGER",
+              "primaryKey": true
+            },
+            {
+              "id": "exhibit_id",
+              "name": "exhibit_id",
+              "type": "INTEGER",
+              "primaryKey": false,
+              "references": {
+                "tableId": "exhibits",
+                "columnId": "id"
+              }
+            },
+            {
+              "id": "language",
+              "name": "language",
+              "type": "TEXT",
+              "primaryKey": false
+            }
+          ]
         }
       ]
     },
@@ -872,6 +1035,12 @@
         [9, "Карта", 1],
         [10, "Модель", 2],
         [11, "Браслет", 3]
+      ],
+      "exhibit_labels": [
+        [1, 1, "ru"],
+        [2, 1, "en"],
+        [3, 3, "ru"],
+        [4, 9, "ru"]
       ]
     },
     "referenceSql": "SELECT exhibits.title, halls.name FROM exhibits INNER JOIN halls ON exhibits.hall_id = halls.id ORDER BY exhibits.id ASC",
@@ -1101,6 +1270,84 @@
               "primaryKey": false
             }
           ]
+        },
+        {
+          "id": "ingredients",
+          "name": "ingredients",
+          "columns": [
+            {
+              "id": "id",
+              "name": "id",
+              "type": "INTEGER",
+              "primaryKey": true
+            },
+            {
+              "id": "name",
+              "name": "name",
+              "type": "TEXT",
+              "primaryKey": false
+            }
+          ]
+        },
+        {
+          "id": "dish_ingredients",
+          "name": "dish_ingredients",
+          "columns": [
+            {
+              "id": "id",
+              "name": "id",
+              "type": "INTEGER",
+              "primaryKey": true
+            },
+            {
+              "id": "dish_id",
+              "name": "dish_id",
+              "type": "INTEGER",
+              "primaryKey": false,
+              "references": {
+                "tableId": "dishes",
+                "columnId": "id"
+              }
+            },
+            {
+              "id": "ingredient_id",
+              "name": "ingredient_id",
+              "type": "INTEGER",
+              "primaryKey": false,
+              "references": {
+                "tableId": "ingredients",
+                "columnId": "id"
+              }
+            }
+          ]
+        },
+        {
+          "id": "menu_notes",
+          "name": "menu_notes",
+          "columns": [
+            {
+              "id": "id",
+              "name": "id",
+              "type": "INTEGER",
+              "primaryKey": true
+            },
+            {
+              "id": "dish_id",
+              "name": "dish_id",
+              "type": "INTEGER",
+              "primaryKey": false,
+              "references": {
+                "tableId": "dishes",
+                "columnId": "id"
+              }
+            },
+            {
+              "id": "note",
+              "name": "note",
+              "type": "TEXT",
+              "primaryKey": false
+            }
+          ]
         }
       ]
     },
@@ -1138,6 +1385,25 @@
         [22, "Булочка с маком", 1, 138],
         [23, "Борщ", 5, 350],
         [24, "Кекс", 3, 195]
+      ],
+      "ingredients": [
+        [1, "Мука"],
+        [2, "Масло"],
+        [3, "Мак"],
+        [4, "Сахар"]
+      ],
+      "dish_ingredients": [
+        [1, 2, 1],
+        [2, 2, 4],
+        [3, 3, 2],
+        [4, 5, 1],
+        [5, 7, 2],
+        [6, 22, 3]
+      ],
+      "menu_notes": [
+        [1, 5, "Утреннее меню"],
+        [2, 12, "Порционная подача"],
+        [3, 22, "Подаётся тёплой"]
       ]
     },
     "referenceSql": "SELECT dishes.title, dishes.price, categories.name FROM dishes INNER JOIN categories ON dishes.category_id = categories.id WHERE categories.name = 'Выпечка' ORDER BY dishes.price ASC",
@@ -1256,6 +1522,62 @@
               "primaryKey": false
             }
           ]
+        },
+        {
+          "id": "parts",
+          "name": "parts",
+          "columns": [
+            {
+              "id": "id",
+              "name": "id",
+              "type": "INTEGER",
+              "primaryKey": true
+            },
+            {
+              "id": "name",
+              "name": "name",
+              "type": "TEXT",
+              "primaryKey": false
+            }
+          ]
+        },
+        {
+          "id": "order_parts",
+          "name": "order_parts",
+          "columns": [
+            {
+              "id": "id",
+              "name": "id",
+              "type": "INTEGER",
+              "primaryKey": true
+            },
+            {
+              "id": "order_id",
+              "name": "order_id",
+              "type": "INTEGER",
+              "primaryKey": false,
+              "references": {
+                "tableId": "orders",
+                "columnId": "id"
+              }
+            },
+            {
+              "id": "part_id",
+              "name": "part_id",
+              "type": "INTEGER",
+              "primaryKey": false,
+              "references": {
+                "tableId": "parts",
+                "columnId": "id"
+              }
+            },
+            {
+              "id": "quantity",
+              "name": "quantity",
+              "type": "INTEGER",
+              "primaryKey": false
+            }
+          ]
         }
       ]
     },
@@ -1293,6 +1615,20 @@
         [72, 5, 19],
         [73, 3, 70],
         [74, 2, 37]
+      ],
+      "parts": [
+        [1, "Клемма"],
+        [2, "Винт"],
+        [3, "Подшипник"],
+        [4, "Шайба"]
+      ],
+      "order_parts": [
+        [1, 51, 2, 4],
+        [2, 52, 1, 1],
+        [3, 54, 3, 1],
+        [4, 56, 4, 2],
+        [5, 61, 2, 2],
+        [6, 70, 1, 3]
       ]
     },
     "referenceSql": "SELECT orders.id, workshops.name FROM orders INNER JOIN workshops ON orders.workshop_id = workshops.id WHERE orders.minutes < 60 ORDER BY orders.minutes ASC",
@@ -1417,6 +1753,84 @@
               "primaryKey": false
             }
           ]
+        },
+        {
+          "id": "materials",
+          "name": "materials",
+          "columns": [
+            {
+              "id": "id",
+              "name": "id",
+              "type": "INTEGER",
+              "primaryKey": true
+            },
+            {
+              "id": "name",
+              "name": "name",
+              "type": "TEXT",
+              "primaryKey": false
+            }
+          ]
+        },
+        {
+          "id": "station_rules",
+          "name": "station_rules",
+          "columns": [
+            {
+              "id": "id",
+              "name": "id",
+              "type": "INTEGER",
+              "primaryKey": true
+            },
+            {
+              "id": "station_id",
+              "name": "station_id",
+              "type": "INTEGER",
+              "primaryKey": false,
+              "references": {
+                "tableId": "stations",
+                "columnId": "id"
+              }
+            },
+            {
+              "id": "material_id",
+              "name": "material_id",
+              "type": "INTEGER",
+              "primaryKey": false,
+              "references": {
+                "tableId": "materials",
+                "columnId": "id"
+              }
+            }
+          ]
+        },
+        {
+          "id": "inspection_log",
+          "name": "inspection_log",
+          "columns": [
+            {
+              "id": "id",
+              "name": "id",
+              "type": "INTEGER",
+              "primaryKey": true
+            },
+            {
+              "id": "batch_id",
+              "name": "batch_id",
+              "type": "INTEGER",
+              "primaryKey": false,
+              "references": {
+                "tableId": "batches",
+                "columnId": "id"
+              }
+            },
+            {
+              "id": "status",
+              "name": "status",
+              "type": "TEXT",
+              "primaryKey": false
+            }
+          ]
         }
       ]
     },
@@ -1454,6 +1868,25 @@
         [22, 4, "plastic", 5],
         [23, 5, "glass", 9.4],
         [24, 6, "glass", 9.5]
+      ],
+      "materials": [
+        [1, "Стекло"],
+        [2, "Бумага"],
+        [3, "Пластик"],
+        [4, "Металл"]
+      ],
+      "station_rules": [
+        [1, 1, 1],
+        [2, 2, 2],
+        [3, 3, 1],
+        [4, 4, 1],
+        [5, 5, 3],
+        [6, 6, 1]
+      ],
+      "inspection_log": [
+        [1, 2, "Принята"],
+        [2, 8, "Проверена"],
+        [3, 15, "Принята"]
       ]
     },
     "referenceSql": "SELECT stations.name, batches.kg FROM stations INNER JOIN batches ON batches.station_id = stations.id WHERE batches.material = 'glass' ORDER BY batches.kg DESC",
@@ -1572,6 +2005,56 @@
               "primaryKey": false
             }
           ]
+        },
+        {
+          "id": "couriers",
+          "name": "couriers",
+          "columns": [
+            {
+              "id": "id",
+              "name": "id",
+              "type": "INTEGER",
+              "primaryKey": true
+            },
+            {
+              "id": "label",
+              "name": "label",
+              "type": "TEXT",
+              "primaryKey": false
+            }
+          ]
+        },
+        {
+          "id": "parcel_runs",
+          "name": "parcel_runs",
+          "columns": [
+            {
+              "id": "id",
+              "name": "id",
+              "type": "INTEGER",
+              "primaryKey": true
+            },
+            {
+              "id": "parcel_id",
+              "name": "parcel_id",
+              "type": "INTEGER",
+              "primaryKey": false,
+              "references": {
+                "tableId": "parcels",
+                "columnId": "id"
+              }
+            },
+            {
+              "id": "courier_id",
+              "name": "courier_id",
+              "type": "INTEGER",
+              "primaryKey": false,
+              "references": {
+                "tableId": "couriers",
+                "columnId": "id"
+              }
+            }
+          ]
         }
       ]
     },
@@ -1609,6 +2092,20 @@
         [122, 4, 14],
         [123, 5, -2],
         [124, 6, 8]
+      ],
+      "couriers": [
+        [1, "Бригада А"],
+        [2, "Бригада Б"],
+        [3, "Бригада В"],
+        [4, "Бригада Г"]
+      ],
+      "parcel_runs": [
+        [1, 101, 1],
+        [2, 102, 2],
+        [3, 105, 3],
+        [4, 107, 4],
+        [5, 108, 4],
+        [6, 111, 1]
       ]
     },
     "referenceSql": "SELECT parcels.id, parcels.days_late, pickups.name FROM parcels INNER JOIN pickups ON parcels.pickup_id = pickups.id WHERE parcels.days_late > 0 ORDER BY parcels.days_late DESC",
@@ -1730,6 +2227,84 @@
               "primaryKey": false
             }
           ]
+        },
+        {
+          "id": "meter_types",
+          "name": "meter_types",
+          "columns": [
+            {
+              "id": "id",
+              "name": "id",
+              "type": "INTEGER",
+              "primaryKey": true
+            },
+            {
+              "id": "label",
+              "name": "label",
+              "type": "TEXT",
+              "primaryKey": false
+            }
+          ]
+        },
+        {
+          "id": "meters",
+          "name": "meters",
+          "columns": [
+            {
+              "id": "id",
+              "name": "id",
+              "type": "INTEGER",
+              "primaryKey": true
+            },
+            {
+              "id": "room_id",
+              "name": "room_id",
+              "type": "INTEGER",
+              "primaryKey": false,
+              "references": {
+                "tableId": "rooms",
+                "columnId": "id"
+              }
+            },
+            {
+              "id": "type_id",
+              "name": "type_id",
+              "type": "INTEGER",
+              "primaryKey": false,
+              "references": {
+                "tableId": "meter_types",
+                "columnId": "id"
+              }
+            }
+          ]
+        },
+        {
+          "id": "meter_checks",
+          "name": "meter_checks",
+          "columns": [
+            {
+              "id": "id",
+              "name": "id",
+              "type": "INTEGER",
+              "primaryKey": true
+            },
+            {
+              "id": "meter_id",
+              "name": "meter_id",
+              "type": "INTEGER",
+              "primaryKey": false,
+              "references": {
+                "tableId": "meters",
+                "columnId": "id"
+              }
+            },
+            {
+              "id": "check_day",
+              "name": "check_day",
+              "type": "TEXT",
+              "primaryKey": false
+            }
+          ]
         }
       ]
     },
@@ -1767,6 +2342,25 @@
         [22, 4, 3.1],
         [23, 5, 4.1],
         [24, 6, 1.3]
+      ],
+      "meter_types": [
+        [1, "Однофазный"],
+        [2, "Трёхфазный"],
+        [3, "Розеточный"],
+        [4, "Контрольный"]
+      ],
+      "meters": [
+        [1, 1, 1],
+        [2, 2, 2],
+        [3, 3, 1],
+        [4, 4, 3],
+        [5, 5, 4],
+        [6, 6, 1]
+      ],
+      "meter_checks": [
+        [1, 1, "2026-11-02"],
+        [2, 2, "2026-11-04"],
+        [3, 4, "2026-11-06"]
       ]
     },
     "referenceSql": "SELECT readings.id, rooms.name FROM readings INNER JOIN rooms ON readings.room_id = rooms.id WHERE readings.kwh >= 2.5 ORDER BY readings.kwh DESC",
