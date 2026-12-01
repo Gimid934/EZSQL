@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="styles.css">
   <script src="schema.js" defer></script>
   <script src="api.js" defer></script>
+  <script src="lesson-previews.js" defer></script>
   <script src="workspace-api.js" defer></script>
 </head>
 <body>
@@ -65,12 +66,7 @@
       <h1>Задания</h1>
       <p id="lessons-status" role="status"></p>
       <button id="reload-lessons" type="button" class="secondary">Обновить задания</button>
-      <article id="lesson-card" class="task-card" hidden>
-        <h2 id="lesson-title"></h2>
-        <p id="lesson-instructions"></p>
-        <p id="lesson-progress"></p>
-        <a class="button" href="#task-university">Открыть задание</a>
-      </article>
+      <div id="lesson-catalog" class="lesson-catalog"></div>
     </section>
     <section id="workspace" class="view" hidden>
       <header class="task-strip">

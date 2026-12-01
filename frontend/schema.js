@@ -46,7 +46,7 @@ let gesture;
 
 function showPage() {
   const route = location.hash.slice(1);
-  const taskOpen = route === "task-university";
+  const taskOpen = route === "task-university" || route.startsWith("task/");
   const page = taskOpen || route === "workspace" ? "workspace" : route === "tasks" ? "tasks" : "home";
   for (const view of document.querySelectorAll(".view")) view.hidden = view.id !== page;
   for (const link of document.querySelectorAll("[data-page]")) {
