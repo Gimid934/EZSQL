@@ -49,7 +49,9 @@
                 "type": "object",
                 "properties": {
                   "name": {
-                    "type": "string"
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "User-visible project name, whitespace is trimmed; blank names are rejected."
                   },
                   "template": {
                     "type": [
@@ -138,6 +140,71 @@
           },
           "404": {
             "description": "Ресурс не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Rename project without changing its schema or data",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameProject"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Renamed project with incremented revision",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Project"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Project not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale revision",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid name or request",
             "content": {
               "application/json": {
                 "schema": {
@@ -914,6 +981,15 @@
           "schemaSql": {
             "type": "string",
             "description": "CREATE TABLE statements for schema"
+          },
+          "difficulty": {
+            "type": "string",
+            "enum": [
+              "easy",
+              "medium",
+              "hard"
+            ],
+            "description": "Optional level; introductory university lesson has no level. IDs and existing progress remain stable."
           }
         },
         "required": [
@@ -969,6 +1045,23 @@
         "required": [
           "error"
         ]
+      },
+      "RenameProject": {
+        "type": "object",
+        "required": [
+          "name",
+          "revision"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "User-visible project name, whitespace is trimmed; blank names are rejected."
+          },
+          "revision": {
+            "type": "integer"
+          }
+        }
       }
     }
   }

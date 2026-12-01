@@ -23,7 +23,7 @@ def test_published_contract_matches_routes_and_error_shape(tmp_path):
     actual = {(normalize(route.path), method.lower()) for route in app.routes
               if route.path.startswith('/api/') for method in route.methods}
     described = {(normalize(path), method) for path, methods in document['paths'].items()
-                 for method in methods if method in ('get', 'post', 'put')}
+                 for method in methods if method in ('get', 'post', 'put', 'patch')}
     assert actual == described
     assert document['paths']['/api/schema/sql']['post']['responses']['422']['content']['application/json']['schema'] == {'$ref': '#/components/schemas/Error'}
     for path in ('/api/schema/sql', '/api/projects'):

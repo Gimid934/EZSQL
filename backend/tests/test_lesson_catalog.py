@@ -13,7 +13,7 @@ from backend.app import LESSONS, create_app, create_tables, seed_lesson
 def test_catalog_exercise_lifecycle(tmp_path, lesson):
     client = TestClient(create_app(tmp_path))
     public = next(item for item in client.get('/api/lessons').json() if item['id'] == lesson['id'])
-    assert set(public) == {'id', 'title', 'instructions', 'projectTemplate', 'schema', 'schemaSql'}
+    assert set(public) == {'id', 'title', 'instructions', 'projectTemplate', 'schema', 'schemaSql'} | ({'difficulty'} if lesson.get('difficulty') else set())
     assert public['schema'] == lesson['schema']
     response = client.post('/api/projects', json={'name': lesson['title'], 'template': public['projectTemplate']})
     assert response.status_code == 201, response.text
@@ -37,7 +37,7 @@ def test_catalog_exercise_lifecycle(tmp_path, lesson):
     elif 'join' in wrong:
         wrong['fields'] = wrong['fields'][:1]
     else:
-        wrong['sort']['direction'] = 'DESC'
+        wrong['sort']['direction'] = 'DESC' if wrong['sort']['direction'] == 'ASC' else 'ASC'
     url = f"/api/exercises/{lesson['id']}/attempt"
     response = client.post(url, json=wrong)
     assert response.status_code == 200

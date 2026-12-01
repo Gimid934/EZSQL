@@ -9,7 +9,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from typing import Literal
 
 LESSONS = json.loads(Path(__file__).with_name('lessons.json').read_text(encoding='utf-8'))
@@ -45,9 +45,24 @@ class Schema(Model):
     tables: list[Table]
 
 
-class CreateProject(Model):
+class ProjectName(Model):
     name: str
+
+    @field_validator('name')
+    @classmethod
+    def meaningful_name(cls, value):
+        value = value.strip()
+        if not value:
+            raise ValueError('Project name must not be empty')
+        return value
+
+
+class CreateProject(ProjectName):
     template: TemplateName | None = None
+
+
+class RenameProject(ProjectName):
+    revision: int
 
 
 class SaveSchema(Model):
@@ -286,7 +301,7 @@ def create_app(data_dir=None):
     app = FastAPI(title='EZ SQL')
     app.add_middleware(CORSMiddleware, allow_origins=['null'],
                        allow_origin_regex=r'https?://(localhost|127\.0\.0\.1)(:[0-9]+)?',
-                       allow_methods=['GET', 'POST', 'PUT'], allow_headers=['Content-Type'])
+                       allow_methods=['GET', 'POST', 'PUT', 'PATCH'], allow_headers=['Content-Type'])
 
     @app.exception_handler(APIError)
     async def api_error(request, exc):
@@ -355,6 +370,21 @@ def create_app(data_dir=None):
         db = connect(project_id)
         try:
             return read(db)
+        finally:
+            db.close()
+
+    @app.patch('/api/projects/{project_id}')
+    def rename(project_id: str, body: RenameProject):
+        db = connect(project_id)
+        try:
+            db.execute('BEGIN IMMEDIATE')
+            project = read(db)
+            if project['revision'] != body.revision:
+                raise APIError(409, 'REVISION_CONFLICT', 'Проект уже изменён. Откройте актуальную версию.')
+            project.update(name=body.name, revision=project['revision'] + 1)
+            db.execute('UPDATE __ezsql_project SET payload = ?', (json.dumps(project, ensure_ascii=False),))
+            db.commit()
+            return project
         finally:
             db.close()
 
@@ -429,6 +459,7 @@ def create_app(data_dir=None):
     @app.get('/api/lessons')
     def lessons():
         return [dict({key: lesson[key] for key in ('id', 'title', 'instructions', 'projectTemplate', 'schema')},
+                     **({'difficulty': lesson['difficulty']} if lesson.get('difficulty') else {}),
                      schemaSql='\n\n'.join(s + ';' for s in schema_statements(lesson['schema'])))
                 for lesson in LESSONS]
 
