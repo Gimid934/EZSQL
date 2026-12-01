@@ -99,6 +99,10 @@ button:hover, .button:hover { background: #30399f; }
 :focus-visible { outline: 3px solid #6674e2; outline-offset: 3px; }
 dialog { max-width: min(calc(100% - 2rem), 28rem); }
 dialog::backdrop { background: #19244177; }
+.deletion-banner { padding: .8rem 1rem; border: 1px solid #e5b6be; border-radius: .65rem; background: #fcecef; color: #75263a; }
+#data-loss-items { max-height: 12rem; overflow: auto; overflow-wrap: anywhere; }
+.danger { background: #9c2940; }
+.danger:hover { background: #7f2034; }
 label { display: grid; gap: .35rem; font-weight: 600; }
 input, select { min-width: 0; width: 100%; padding: .5rem; border: 1px solid #abb5d0; border-radius: .5rem; }
 .actions { display: flex; justify-content: flex-end; gap: .5rem; }

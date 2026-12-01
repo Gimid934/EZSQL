@@ -6,6 +6,7 @@ const projectStatus = byId("project-status");
 const projectNameDialog = byId("project-name-dialog");
 const projectName = byId("project-name");
 const projectNameStatus = byId("project-name-status");
+const dataLossDialog = byId("data-loss-dialog");
 let renamingProject = false;
 const queryForm = byId("query-form");
 const queryStatus = byId("query-status");
@@ -18,6 +19,7 @@ const previewTables = tables;
 let serverLessons = new Map();
 let completedExercises = null;
 let project;
+let savedTables = [];
 let dirty = false;
 let previewDirty = false;
 let projectBusy = false;
@@ -98,6 +100,8 @@ function updateControls() {
   byId("rename-project").disabled = projectBusy || !project;
   byId("submit-project-name").disabled = projectBusy;
   byId("save-project").disabled = projectBusy || !project || !dirty;
+  byId("deletion-draft-banner").hidden = !projectView() || !project || !dirty
+    || !describeDeletions(project.schema.tables).length;
   byId("submit-query").disabled = !tables.length || queryBusy || (isTask() ? !serverLessons.has(taskId()) : projectBusy || !project || dirty);
   for (const tool of palette.querySelectorAll("[data-tool]")) {
     const needsTable = tool.dataset.tool !== "table" && tool.dataset.tool !== "courses";
@@ -115,6 +119,7 @@ function updateControls() {
 
 function setProject(next) {
   project = next;
+  savedTables = structuredClone(next.schema.tables);
   dirty = false;
   previewDirty = false;
   rememberProject(next.id);
@@ -208,8 +213,51 @@ byId("project-name-form").addEventListener("submit", (event) => {
     projectNameDialog.close();
   }, projectNameStatus);
 });
+function describeDeletions(draft) {
+  const current = new Map(draft.map((table) => [table.id, table]));
+  const removed = [];
+  for (const table of savedTables) {
+    const updated = current.get(table.id);
+    if (!updated) {
+      removed.push(`Таблица ${table.name}`);
+      continue;
+    }
+    const ids = new Set(updated.columns.map((field) => field.id));
+    for (const field of table.columns) {
+      if (!ids.has(field.id) && !field.primaryKey) removed.push(`Поле ${table.name}.${field.name}`);
+    }
+  }
+  return removed;
+}
+
+function confirmDeletions(removed) {
+  byId("data-loss-items").replaceChildren(...removed.map((name) => element("li", name)));
+  dataLossDialog.returnValue = "cancel";
+  dataLossDialog.showModal();
+  return new Promise((resolve) => {
+    dataLossDialog.addEventListener("close", () => resolve(dataLossDialog.returnValue === "confirm"), { once: true });
+  });
+}
+
 byId("save-project").addEventListener("click", () => projectAction(async () => {
-  const saved = await api.save(project.id, project.revision, project.schema.tables);
+  const { id, revision } = project;
+  const draft = structuredClone(project.schema.tables);
+  let saved;
+  try {
+    saved = await api.save(id, revision, draft);
+  } catch (error) {
+    if (error.status !== 409 || error.code !== "UNSAFE_SCHEMA_CHANGE" || !projectView()) throw error;
+    const removed = describeDeletions(draft);
+    if (!removed.length) throw error;
+    const confirmed = await confirmDeletions(removed);
+    if (!confirmed || !projectView() || project.id !== id || project.revision !== revision
+      || JSON.stringify(project.schema.tables) !== JSON.stringify(draft)) {
+      projectStatus.textContent = "Сохранение отменено. Черновик остался на экране.";
+      return;
+    }
+    projectStatus.textContent = "Сохраняем схему…";
+    saved = await api.save(id, revision, draft, true);
+  }
   setProject(saved);
   projectStatus.textContent = `Схема сохранена. Версия: ${saved.revision}.`;
 }));
@@ -407,6 +455,9 @@ function readQuery() {
     const raw = byId("filter-value").value;
     const value = filter.type === "TEXT" ? raw : Number(raw);
     if (filter.type !== "TEXT" && (!raw.trim() || !Number.isFinite(value))) throw new Error("Введите число для фильтра.");
+    if (filter.type === "INTEGER" && (!/^[+-]?\d+$/.test(raw.trim()) || !Number.isSafeInteger(value))) {
+      throw new Error("Введите целое число от −9007199254740991 до 9007199254740991.");
+    }
     query.filter = { field: filter.field, op: byId("filter-op").value, value };
   }
   const sort = availableFields[sortField.value];
@@ -469,6 +520,7 @@ queryForm.addEventListener("submit", async (event) => {
 });
 
 function onRouteChange() {
+  if (!projectView() && dataLossDialog.open) dataLossDialog.close("cancel");
   setSqlPreview("query-sql");
   queryStatus.textContent = "";
   byId("query-result").hidden = true;

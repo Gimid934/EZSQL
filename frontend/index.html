@@ -102,6 +102,9 @@
           <button id="reload-projects" type="button" class="secondary">Обновить список</button>
         </div>
         <p id="project-status" role="status"></p>
+        <p id="deletion-draft-banner" class="deletion-banner" role="status" hidden>
+          <strong>В черновике есть удаления.</strong> До сохранения их можно отменить кнопкой «Отменить правку». Если удаляемые таблицы или поля содержат данные, при сохранении потребуется подтвердить их безвозвратное удаление.
+        </p>
         <div class="canvas-heading">
           <h2>Схема базы данных</h2>
           <div class="zoom-controls">
@@ -308,6 +311,17 @@
       </div>
     </section>
   </main>
+  <dialog id="data-loss-dialog" aria-labelledby="data-loss-title" aria-describedby="data-loss-description">
+    <form method="dialog">
+      <h2 id="data-loss-title">Безвозвратно удалить данные?</h2>
+      <p id="data-loss-description" class="deletion-banner">Сохранение удалит данные в перечисленных таблицах и полях. Восстановить их через конструктор будет невозможно.</p>
+      <ul id="data-loss-items"></ul>
+      <div class="actions">
+        <button type="submit" class="secondary" value="cancel" autofocus>Отмена</button>
+        <button type="submit" class="danger" value="confirm">Удалить безвозвратно</button>
+      </div>
+    </form>
+  </dialog>
   <dialog id="project-name-dialog" aria-labelledby="project-name-title">
     <form id="project-name-form">
       <h2 id="project-name-title">Название проекта</h2>
