@@ -105,6 +105,7 @@ function render() {
     cards.append(card);
   }
   drawConnections();
+  document.dispatchEvent(new Event("schema-render"));
 }
 
 for (const button of document.querySelectorAll("[data-copy-sql]")) {
