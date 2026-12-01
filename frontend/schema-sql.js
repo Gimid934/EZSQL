@@ -5,6 +5,8 @@ let sqlPreviewVersion = 0;
 let sqlPreviewTimer;
 
 function refreshSchemaSql() {
+  const sqlPreview = document.querySelector("#schema-sql");
+  const copyStatus = document.querySelector("#schema-sql-status");
   const version = ++sqlPreviewVersion;
   clearTimeout(sqlPreviewTimer);
   sqlPreview.value = "";

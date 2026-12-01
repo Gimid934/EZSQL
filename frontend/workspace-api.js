@@ -145,7 +145,6 @@ document.addEventListener("schema-change", () => {
 function syncWorkspace() {
   const task = isTask();
   const lesson = activeLesson();
-  setSqlPreview("schema-sql", task ? lesson?.schemaSql : dirty ? "" : project?.schemaSql);
   byId("project-controls").hidden = task;
   projectStatus.hidden = task;
   palette.hidden = task;
@@ -175,6 +174,7 @@ function syncWorkspace() {
   byId("submit-query").textContent = task ? "Проверить решение" : "Выполнить SELECT";
   byId("query-limit").closest("label").hidden = task;
   updateControls();
+  document.dispatchEvent(new Event("schema-render"));
 }
 
 function renderCatalog() {
