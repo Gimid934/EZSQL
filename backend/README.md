@@ -2,6 +2,9 @@
 
 База: `ea77dcd`, утверждённые схемы и API. Python 3.10+.
 
+Запуск API и интерфейса одной командой: `docker compose up --build -d`.
+См. [Docker Compose](../docs/docker-compose.md). Образы собираются только локально.
+
 Из корня репозитория (PowerShell):
 
 ```powershell
