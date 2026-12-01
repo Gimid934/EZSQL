@@ -3,6 +3,10 @@
 const byId = (id) => document.getElementById(id);
 const projectList = byId("projects");
 const projectStatus = byId("project-status");
+const projectNameDialog = byId("project-name-dialog");
+const projectName = byId("project-name");
+const projectNameStatus = byId("project-name-status");
+let renamingProject = false;
 const queryForm = byId("query-form");
 const queryStatus = byId("query-status");
 const queryTable = byId("query-table");
@@ -83,20 +87,36 @@ function rememberedProject() {
   try { return localStorage.getItem("ezsql.projectId"); } catch { return null; }
 }
 
+function warnUnsavedChanges(event) {
+  event.preventDefault();
+  event.returnValue = true;
+}
+
 function updateControls() {
   byId("open-project").disabled = projectBusy || !projectList.value;
   for (const id of ["projects", "create-project", "reload-projects"]) byId(id).disabled = projectBusy;
+  byId("rename-project").disabled = projectBusy || !project;
+  byId("submit-project-name").disabled = projectBusy;
   byId("save-project").disabled = projectBusy || !project || !dirty;
-  byId("submit-query").disabled = queryBusy || (isTask() ? !serverLessons.has(taskId()) : projectBusy || !project || dirty);
-  for (const tool of palette.querySelectorAll("button")) {
-    tool.disabled = projectBusy || isTask();
+  byId("submit-query").disabled = !tables.length || queryBusy || (isTask() ? !serverLessons.has(taskId()) : projectBusy || !project || dirty);
+  for (const tool of palette.querySelectorAll("[data-tool]")) {
+    const needsTable = tool.dataset.tool !== "table" && tool.dataset.tool !== "courses";
+    tool.disabled = projectBusy || isTask() || (needsTable && !tables.length);
     tool.draggable = !tool.disabled;
   }
+  for (const button of cards.querySelectorAll(".schema-remove, .schema-edit-link")) {
+    button.hidden = isTask();
+    button.disabled = projectBusy;
+  }
+  undoSchema.disabled = projectBusy || isTask() || !schemaHistory.get(tables)?.length;
+  if (dirty || previewDirty) window.addEventListener("beforeunload", warnUnsavedChanges);
+  else window.removeEventListener("beforeunload", warnUnsavedChanges);
 }
 
 function setProject(next) {
   project = next;
   dirty = false;
+  previewDirty = false;
   rememberProject(next.id);
   syncWorkspace();
   refreshSchemaPreview();
@@ -110,15 +130,15 @@ async function loadProjectList(selected) {
   return projects;
 }
 
-async function projectAction(action) {
+async function projectAction(action, feedback = projectStatus) {
   if (projectBusy) return;
   projectBusy = true;
-  projectStatus.textContent = "Обращение к серверу…";
+  feedback.textContent = "Обращение к серверу…";
   updateControls();
   try {
     await action();
   } catch (error) {
-    projectStatus.textContent = error.code === "REVISION_CONFLICT"
+    feedback.textContent = error.code === "REVISION_CONFLICT"
       ? `${error.message} Черновик сохранён на экране. Откройте проект заново, чтобы загрузить серверную версию.`
       : error.message;
   } finally {
@@ -147,14 +167,46 @@ byId("open-project").addEventListener("click", () => {
   if (!mayReplaceDraft()) return;
   projectAction(async () => setProject(await api.project(projectList.value)));
 });
+function openProjectName(renaming) {
+  renamingProject = renaming;
+  byId("project-name-title").textContent = renaming ? "Переименовать проект" : "Создать проект из примера «Университет»";
+  byId("submit-project-name").textContent = renaming ? "Переименовать" : "Создать";
+  projectName.value = renaming ? project.name : "";
+  projectNameStatus.textContent = "";
+  projectNameDialog.showModal();
+}
+
 byId("create-project").addEventListener("click", () => {
-  if (!mayReplaceDraft()) return;
+  if (mayReplaceDraft()) openProjectName(false);
+});
+byId("rename-project").addEventListener("click", () => openProjectName(true));
+byId("cancel-project-name").addEventListener("click", () => projectNameDialog.close());
+byId("project-name-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const name = projectName.value.trim();
+  if (!name) {
+    projectNameStatus.textContent = "Введите название проекта.";
+    projectName.focus();
+    return;
+  }
   projectAction(async () => {
-    const created = await api.create();
-    setProject(created);
-    if (![...projectList.options].some((option) => option.value === created.id)) projectList.add(new Option(created.name, created.id));
-    projectList.value = created.id;
-  });
+    if (renamingProject) {
+      const updated = await api.rename(project.id, name, project.revision);
+      project = { ...updated, schema: project.schema };
+      syncWorkspace();
+      refreshSchemaPreview();
+      projectStatus.textContent = dirty
+        ? "Проект переименован. Правки схемы ещё не сохранены."
+        : `Проект переименован. Версия: ${project.revision}.`;
+    } else {
+      setProject(await api.create(name));
+    }
+    const option = [...projectList.options].find((item) => item.value === project.id);
+    if (option) option.text = project.name;
+    else projectList.add(new Option(project.name, project.id));
+    projectList.value = project.id;
+    projectNameDialog.close();
+  }, projectNameStatus);
 });
 byId("save-project").addEventListener("click", () => projectAction(async () => {
   const saved = await api.save(project.id, project.revision, project.schema.tables);
@@ -166,12 +218,17 @@ document.addEventListener("schema-change", () => {
   setSqlPreview("query-sql");
   byId("query-result").hidden = true;
   queryStatus.textContent = "";
+  const changed = Boolean(schemaHistory.get(tables)?.length);
   if (project) {
-    dirty = true;
-    projectStatus.textContent = "Есть несохранённые изменения. Сохраните схему перед выполнением SELECT.";
+    dirty = changed;
+    projectStatus.textContent = dirty
+      ? "Есть несохранённые изменения. Сохраните схему перед выполнением SELECT."
+      : "Изменения отменены. Показана сохранённая схема.";
   } else {
-    previewDirty = true;
-    projectStatus.textContent = "Вы редактируете пример. Откройте или создайте серверный проект для сохранения.";
+    previewDirty = changed;
+    projectStatus.textContent = changed
+      ? "Вы редактируете пример. Откройте или создайте серверный проект для сохранения."
+      : "Изменения примера отменены.";
   }
   setupQuery();
   updateControls();
@@ -213,19 +270,52 @@ function syncWorkspace() {
   updateControls();
 }
 
+const lessonLevels = new Map([
+  ["easy", "Лёгкий уровень"],
+  ["medium", "Средний уровень"],
+  ["hard", "Сложный уровень"],
+]);
+
+function lessonCard(item) {
+  const { id } = item;
+  const card = element("article", "", "task-card");
+  const state = completedExercises?.has(id) ? "Выполнено"
+    : completedExercises ? "Не выполнено" : "Прогресс недоступен";
+  const link = element("a", "Открыть задание", "button");
+  link.href = "#task/" + id;
+  link.setAttribute("aria-label", `Открыть задание «${item.title}»`);
+  card.append(element("h3", item.title), element("p", item.instructions), element("p", state, "lesson-state"), link);
+  return card;
+}
+
+function lessonGroup(id, title, lessons) {
+  const group = element("section", "", "lesson-group");
+  group.dataset.level = id;
+  const heading = element("h2", title);
+  heading.id = "lesson-level-" + id;
+  group.setAttribute("aria-labelledby", heading.id);
+  const list = element("div", "", "lesson-group-cards");
+  list.append(...lessons.map(lessonCard));
+  group.append(heading, list);
+  return group;
+}
+
 function renderCatalog() {
-  const cards = [...serverLessons.values()].map((item) => {
-    const { id } = item;
-    const card = element("article", "", "task-card");
-    const state = completedExercises?.has(id) ? "Выполнено"
-      : completedExercises ? "Не выполнено" : "Прогресс недоступен";
-    const link = element("a", "Открыть задание", "button");
-    link.href = "#task/" + id;
-    card.append(element("h2", item.title),
-      element("p", item.instructions), element("p", state, "lesson-state"), link);
-    return card;
-  });
-  byId("lesson-catalog").replaceChildren(...cards);
+  const byLevel = new Map([...lessonLevels.keys()].map((level) => [level, []]));
+  const unclassified = [];
+  let introduction;
+  for (const lesson of serverLessons.values()) {
+    if (lesson.id === "students-by-group" && !lesson.difficulty) introduction = lesson;
+    else (byLevel.get(lesson.difficulty) ?? unclassified).push(lesson);
+  }
+  const sections = [];
+  if (introduction) sections.push(lessonGroup("intro", "Вводное задание", [introduction]));
+  for (const [level, title] of lessonLevels) {
+    const lessons = byLevel.get(level);
+    if (lessons.length) sections.push(lessonGroup(level, title, lessons));
+  }
+  if (unclassified.length) sections.push(lessonGroup("other", "Задания без уровня", unclassified));
+  byId("lesson-catalog").replaceChildren(...sections);
 }
 
 async function loadLessons() {

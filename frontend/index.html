@@ -96,7 +96,8 @@
         <div id="project-controls" class="project-controls">
           <label>Сохранённые проекты <select id="projects"></select></label>
           <button id="open-project" type="button" class="secondary">Открыть</button>
-          <button id="create-project" type="button" class="secondary">Создать «Университет»</button>
+          <button id="create-project" type="button" class="secondary">Создать проект</button>
+          <button id="rename-project" type="button" class="secondary" disabled>Переименовать</button>
           <button id="save-project" type="button" disabled>Сохранить схему</button>
           <button id="reload-projects" type="button" class="secondary">Обновить список</button>
         </div>
@@ -126,6 +127,7 @@
           <button type="button" draggable="true" data-tool="INTEGER"><b>123</b>INTEGER</button>
           <button type="button" draggable="true" data-tool="REAL"><b>1.5</b>REAL</button>
           <button type="button" draggable="true" data-tool="relation"><b>↗</b>Связь FK</button>
+          <button type="button" id="undo-schema" disabled><b>↶</b>Отменить правку</button>
         </div>
         <p id="status" role="status">Перетаскивайте таблицы за заголовки, а полотно — за свободное место.</p>
         <details class="relations"><summary>Связи таблиц</summary><ul id="relations"></ul></details>
@@ -306,6 +308,14 @@
       </div>
     </section>
   </main>
+  <dialog id="project-name-dialog" aria-labelledby="project-name-title">
+    <form id="project-name-form">
+      <h2 id="project-name-title">Название проекта</h2>
+      <label>Название <input id="project-name" required autofocus></label>
+      <p id="project-name-status" role="status"></p>
+      <div class="actions"><button id="cancel-project-name" type="button" class="secondary">Отмена</button><button id="submit-project-name" type="submit">Сохранить</button></div>
+    </form>
+  </dialog>
   <dialog id="editor" aria-labelledby="editor-title">
     <form id="table-form">
       <h2 id="editor-title">Новая таблица</h2>

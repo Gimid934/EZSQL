@@ -28,7 +28,8 @@ const projectPath = (id) => "/api/projects/" + encodeURIComponent(id);
 const api = {
   projects: () => requestApi("/api/projects"),
   project: (id) => requestApi(projectPath(id)),
-  create: () => requestApi("/api/projects", "POST", { name: "Университет", template: "university" }),
+  create: (name) => requestApi("/api/projects", "POST", { name, template: "university" }),
+  rename: (id, name, revision) => requestApi(projectPath(id), "PATCH", { name, revision }),
   save: (id, revision, tables) => requestApi(projectPath(id) + "/schema", "PUT", { revision, schema: { tables } }),
   previewSchema: (tables, signal) => requestApi("/api/schema/sql", "POST", { schema: { tables } }, signal),
   query: (id, query) => requestApi(projectPath(id) + "/query/execute", "POST", query),
