@@ -31,6 +31,14 @@ const taskId = () => location.hash === "#task-university" ? "students-by-group"
   : location.hash.startsWith("#task/") ? location.hash.slice(6) : null;
 const isTask = () => taskId() !== null;
 const activeLesson = () => serverLessons.get(taskId());
+
+function setSqlPreview(id, sql) {
+  const field = byId(id);
+  const value = typeof sql === "string" ? sql : "";
+  if (field.value === value) return;
+  field.value = value;
+  byId(id + "-status").textContent = "";
+}
 const projectView = () => location.hash === "#workspace";
 const rememberProject = (id) => {
   try { localStorage.setItem("ezsql.projectId", id); } catch { /* Storage can be unavailable. */ }
@@ -119,6 +127,8 @@ byId("save-project").addEventListener("click", () => projectAction(async () => {
 }));
 
 document.addEventListener("schema-change", () => {
+  setSqlPreview("query-sql");
+  setSqlPreview("schema-sql");
   byId("query-result").hidden = true;
   queryStatus.textContent = "";
   if (project) {
@@ -135,12 +145,14 @@ document.addEventListener("schema-change", () => {
 function syncWorkspace() {
   const task = isTask();
   const lesson = activeLesson();
+  setSqlPreview("schema-sql", task ? lesson?.schemaSql : dirty ? "" : project?.schemaSql);
   byId("project-controls").hidden = task;
   projectStatus.hidden = task;
   palette.hidden = task;
   status.hidden = task;
   const next = task ? lesson?.schema.tables ?? emptyLessonTables : project?.schema.tables ?? previewTables;
   if (visibleSchema !== next) {
+    setSqlPreview("query-sql");
     byId("query-result").hidden = true;
     queryStatus.textContent = "";
     visibleSchema = next;
@@ -278,7 +290,7 @@ function readQuery() {
 }
 
 function showResult(result) {
-  byId("result-sql").textContent = result.sql;
+  setSqlPreview("query-sql", result.sql);
   byId("result-explanation").textContent = result.explanation;
   const head = document.createElement("thead");
   head.insertRow().append(...result.columns.map((name) => {
@@ -303,6 +315,7 @@ queryForm.addEventListener("submit", async (event) => {
   const source = visibleSchema;
   const stillVisible = () => task === isTask() && source === visibleSchema && (task || !dirty);
   queryBusy = true;
+  setSqlPreview("query-sql");
   updateControls();
   byId("query-result").hidden = true;
   queryStatus.textContent = "Выполняем запрос…";
@@ -330,6 +343,7 @@ queryForm.addEventListener("submit", async (event) => {
 });
 
 function onRouteChange() {
+  setSqlPreview("query-sql");
   queryStatus.textContent = "";
   byId("query-result").hidden = true;
   syncWorkspace();

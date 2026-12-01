@@ -77,10 +77,16 @@
       <aside id="task-sidebar" class="task-sidebar" aria-label="Боковая панель конструктора">
         <div class="sql-heading">
           <label for="schema-sql">SQL схемы</label>
-          <button id="copy-sql" type="button" class="secondary">Копировать</button>
+          <button type="button" class="secondary" data-copy-sql="schema-sql">Копировать</button>
         </div>
-        <textarea id="schema-sql" readonly spellcheck="false" wrap="off" rows="12"></textarea>
-        <p id="copy-status" role="status"></p>
+        <textarea id="schema-sql" class="sql-preview" readonly spellcheck="false" wrap="off" rows="12"></textarea>
+        <p id="schema-sql-status" class="sql-copy-status" role="status"></p>
+        <div class="sql-heading">
+          <label for="query-sql">SQL-запросы</label>
+          <button type="button" class="secondary" data-copy-sql="query-sql">Копировать</button>
+        </div>
+        <textarea id="query-sql" class="sql-preview" readonly spellcheck="false" wrap="off" rows="12"></textarea>
+        <p id="query-sql-status" class="sql-copy-status" role="status"></p>
         <div id="task-tools"></div>
       </aside>
       <div class="work-area">
@@ -138,7 +144,6 @@
           </form>
           <p id="query-status" role="status"></p>
           <div id="query-result" hidden>
-            <pre id="result-sql"></pre>
             <p id="result-explanation"></p>
             <div class="result-scroll"><table id="result-table" aria-label="Результат SELECT"></table></div>
           </div>
