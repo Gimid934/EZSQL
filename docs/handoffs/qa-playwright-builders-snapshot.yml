@@ -1,0 +1,190 @@
+- generic [ref=e1]:
+  - banner [ref=e2]:
+    - strong [ref=e3]: EZSQL
+    - navigation "Разделы" [ref=e4]:
+      - link "Главная" [ref=e5] [cursor=pointer]:
+        - /url: "#home"
+      - link "Задания" [ref=e6] [cursor=pointer]:
+        - /url: "#tasks"
+      - link "Конструктор БД" [ref=e7] [cursor=pointer]:
+        - /url: "#workspace"
+      - link "Справочник по SQL" [ref=e8] [cursor=pointer]:
+        - /url: "#reference"
+  - main [ref=e9]:
+    - generic [ref=e32]:
+      - generic [ref=e33]:
+        - heading "QA MCP builders verified" [level=1] [ref=e595]
+        - paragraph [ref=e35]: Добавьте таблицу или изучите связи готовой схемы.
+      - generic [ref=e36]:
+        - complementary "Боковая панель конструктора" [ref=e37]:
+          - generic [ref=e38]:
+            - generic [ref=e39]: SQL - таблица
+            - button "Копировать" [ref=e40] [cursor=pointer]
+          - textbox "SQL - таблица" [ref=e41]: CREATE TABLE "groups" ( "id" INTEGER PRIMARY KEY, "title" TEXT ); CREATE TABLE "students" ( "id" INTEGER PRIMARY KEY, "name" TEXT, "age" INTEGER, "group_id" INTEGER REFERENCES "groups"("id") ); CREATE TABLE "qa_courses" ( "id" INTEGER PRIMARY KEY, "title" TEXT, "groups_id" INTEGER REFERENCES "groups"("id") );
+          - status [ref=e42]
+          - status
+          - generic [ref=e43]:
+            - generic [ref=e44]: SQL - запрос
+            - button "Копировать" [ref=e45] [cursor=pointer]
+          - textbox "SQL - запрос" [ref=e46]
+          - status [ref=e47]
+        - generic [ref=e48]:
+          - generic [ref=e49]:
+            - generic [ref=e50]:
+              - text: Сохранённые проекты
+              - combobox "Сохранённые проекты" [ref=e51]:
+                - option "Выберите проект"
+                - option "QA University"
+                - option "QA MCP builders verified" [selected]
+            - button "Открыть" [ref=e52] [cursor=pointer]
+            - button "Создать проект" [ref=e53] [cursor=pointer]
+            - button "Переименовать" [ref=e54] [cursor=pointer]
+            - button "Сохранить схему" [disabled] [ref=e55]
+            - button "Обновить список" [ref=e56] [cursor=pointer]
+          - status [ref=e57]: Изменения отменены. Показана сохранённая схема.
+          - generic [ref=e58]:
+            - heading "Схема базы данных" [level=2] [ref=e59]
+            - generic [ref=e60]:
+              - button "Уменьшить масштаб" [ref=e61] [cursor=pointer]: −
+              - button "Восстановить масштаб" [ref=e62] [cursor=pointer]: 100%
+              - button "Увеличить масштаб" [ref=e63] [cursor=pointer]: +
+          - generic "Рабочее поле схемы" [active] [ref=e64]:
+            - generic [ref=e66]:
+              - article [ref=e697]:
+                - generic [ref=e698]:
+                  - heading "groups, перемещение клавишами со стрелками" [level=3] [ref=e699]: groups
+                  - button "Удалить таблицу groups" [ref=e700] [cursor=pointer]: ×
+                - list [ref=e701]:
+                  - listitem [ref=e702]:
+                    - code [ref=e703]: id
+                    - generic [ref=e704]: PK
+                    - generic [ref=e705]: INTEGER
+                  - listitem [ref=e706]:
+                    - code [ref=e707]: title
+                    - generic [ref=e708]: TEXT
+                    - button "Удалить поле groups.title" [ref=e709] [cursor=pointer]: ×
+              - article [ref=e710]:
+                - generic [ref=e711]:
+                  - heading "students, перемещение клавишами со стрелками" [level=3] [ref=e712]: students
+                  - button "Удалить таблицу students" [ref=e713] [cursor=pointer]: ×
+                - list [ref=e714]:
+                  - listitem [ref=e715]:
+                    - code [ref=e716]: id
+                    - generic [ref=e717]: PK
+                    - generic [ref=e718]: INTEGER
+                  - listitem [ref=e719]:
+                    - code [ref=e720]: name
+                    - generic [ref=e721]: TEXT
+                    - button "Удалить поле students.name" [ref=e722] [cursor=pointer]: ×
+                  - listitem [ref=e723]:
+                    - code [ref=e724]: age
+                    - generic [ref=e725]: INTEGER
+                    - button "Удалить поле students.age" [ref=e726] [cursor=pointer]: ×
+                  - listitem [ref=e727]:
+                    - code [ref=e728]: group_id
+                    - generic [ref=e729]: FK
+                    - button "Изменить связь students.group_id" [ref=e730] [cursor=pointer]: ↗
+                    - generic [ref=e731]: INTEGER
+                    - button "Удалить поле students.group_id" [ref=e732] [cursor=pointer]: ×
+              - article [ref=e733]:
+                - generic [ref=e734]:
+                  - heading "qa_courses, перемещение клавишами со стрелками" [level=3] [ref=e735]: qa_courses
+                  - button "Удалить таблицу qa_courses" [ref=e736] [cursor=pointer]: ×
+                - list [ref=e737]:
+                  - listitem [ref=e738]:
+                    - code [ref=e739]: id
+                    - generic [ref=e740]: PK
+                    - generic [ref=e741]: INTEGER
+                  - listitem [ref=e742]:
+                    - code [ref=e743]: title
+                    - generic [ref=e744]: TEXT
+                    - button "Удалить поле qa_courses.title" [ref=e745] [cursor=pointer]: ×
+                  - listitem [ref=e746]:
+                    - code [ref=e747]: groups_id
+                    - generic [ref=e748]: FK
+                    - button "Изменить связь qa_courses.groups_id" [ref=e749] [cursor=pointer]: ↗
+                    - generic [ref=e750]: INTEGER
+                    - button "Удалить поле qa_courses.groups_id" [ref=e751] [cursor=pointer]: ×
+          - group "Инструменты схемы" [ref=e103]:
+            - button "⊞ Таблица" [ref=e104]:
+              - generic [ref=e105]: ⊞
+              - text: Таблица
+            - button "▤ Шаблон «Курсы»" [ref=e106]:
+              - generic [ref=e107]: ▤
+              - text: Шаблон «Курсы»
+            - button "Aa TEXT" [ref=e108]:
+              - generic [ref=e109]: Aa
+              - text: TEXT
+            - button "123 INTEGER" [ref=e110]:
+              - generic [ref=e111]: "123"
+              - text: INTEGER
+            - button "1.5 REAL" [ref=e112]:
+              - generic [ref=e113]: "1.5"
+              - text: REAL
+            - button "↗ Связь FK" [ref=e114]:
+              - generic [ref=e115]: ↗
+              - text: Связь FK
+            - button "↶ Отменить правку" [disabled] [ref=e116]:
+              - generic [ref=e117]: ↶
+              - text: Отменить правку
+          - status [ref=e118]: Последняя правка схемы отменена.
+          - group [ref=e119]:
+            - generic "Связи таблиц" [ref=e120]
+          - region "Визуальный SELECT" [ref=e121]:
+            - heading "Визуальный SELECT" [level=2] [ref=e122]
+            - generic [ref=e123]:
+              - generic [ref=e124]:
+                - text: Таблица
+                - combobox "Таблица" [ref=e125]:
+                  - option "groups" [selected]
+                  - option "students"
+                  - option "qa_courses"
+              - generic [ref=e126]:
+                - text: Связь JOIN
+                - combobox "Связь JOIN" [ref=e127]:
+                  - option "Без JOIN" [selected]
+                  - option "students.group_id → groups.id"
+                  - option "qa_courses.groups_id → groups.id"
+              - group "Поля результата" [ref=e128]:
+                - generic [ref=e130]:
+                  - generic [ref=e752]:
+                    - checkbox "groups.id" [ref=e753]
+                    - text: groups.id
+                  - generic [ref=e754]:
+                    - checkbox "groups.title" [ref=e755]
+                    - text: groups.title
+              - generic [ref=e139]:
+                - generic [ref=e140]:
+                  - text: Поле фильтра
+                  - combobox "Поле фильтра" [ref=e141]:
+                    - option "Без поля" [selected]
+                    - option "groups.id"
+                    - option "groups.title"
+                - generic [ref=e142]:
+                  - text: Условие
+                  - combobox "Условие" [ref=e143]:
+                    - option "="
+                    - option "!="
+                    - option ">"
+                    - option ">=" [selected]
+                    - option "<"
+                    - option "<="
+                - generic [ref=e144]:
+                  - text: Значение
+                  - textbox "Значение" [ref=e145]: "100"
+                - generic [ref=e146]:
+                  - text: Сортировка
+                  - combobox "Сортировка" [ref=e147]:
+                    - option "Без поля" [selected]
+                    - option "groups.id"
+                    - option "groups.title"
+                - generic [ref=e148]:
+                  - text: Порядок
+                  - combobox "Порядок" [ref=e149]:
+                    - option "По возрастанию" [selected]
+                    - option "По убыванию"
+                - generic [ref=e150]:
+                  - text: Лимит
+                  - spinbutton "Лимит" [ref=e151]: "100"
+              - button "Выполнить SELECT" [ref=e152] [cursor=pointer]
+            - status

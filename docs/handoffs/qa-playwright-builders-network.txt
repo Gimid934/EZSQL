@@ -1,0 +1,16 @@
+28. [GET] http://127.0.0.1:8000/api/projects => [200] OK
+29. [POST] http://127.0.0.1:8000/api/schema/sql => [200] OK
+56. [POST] http://127.0.0.1:8000/api/projects => [201] Created
+89. [POST] http://127.0.0.1:8000/api/schema/sql => [200] OK
+92. [PUT] http://127.0.0.1:8000/api/projects/400ce63ae9db41daa4ae105ecd2b39ad/schema => [200] OK
+109. [POST] http://127.0.0.1:8000/api/projects/400ce63ae9db41daa4ae105ecd2b39ad/query/execute => [200] OK
+127. [POST] http://127.0.0.1:8000/api/projects/400ce63ae9db41daa4ae105ecd2b39ad/query/execute => [200] OK
+141. [POST] http://127.0.0.1:8000/api/schema/sql => [200] OK
+145. [PUT] http://127.0.0.1:8000/api/projects/400ce63ae9db41daa4ae105ecd2b39ad/schema => [200] OK
+158. [POST] http://127.0.0.1:8000/api/schema/sql => [200] OK
+161. [PUT] http://127.0.0.1:8000/api/projects/400ce63ae9db41daa4ae105ecd2b39ad/schema => [200] OK
+172. [PATCH] http://127.0.0.1:8000/api/projects/400ce63ae9db41daa4ae105ecd2b39ad => [200] OK
+179. [GET] http://127.0.0.1:8000/api/projects/400ce63ae9db41daa4ae105ecd2b39ad => [200] OK
+189. [POST] http://127.0.0.1:8000/api/schema/sql => [200] OK
+
+Note: 6 static requests not shown, run with "static" option to see them.
