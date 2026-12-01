@@ -749,6 +749,20 @@
           },
           "truncated": {
             "type": "boolean"
+          },
+          "params": {
+            "type": "array",
+            "items": {
+              "type": [
+                "string",
+                "number"
+              ]
+            },
+            "description": "Bound values for placeholders in sql, in order. Public LIMIT is embedded in sql."
+          },
+          "displaySql": {
+            "type": "string",
+            "description": "Standalone SQLite SELECT for display and copying, with escaped literals and public LIMIT. Never used for server execution."
           }
         },
         "required": [
