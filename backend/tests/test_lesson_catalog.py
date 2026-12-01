@@ -13,7 +13,7 @@ from backend.app import LESSONS, create_app, create_tables, seed_lesson
 def test_catalog_exercise_lifecycle(tmp_path, lesson):
     client = TestClient(create_app(tmp_path))
     public = next(item for item in client.get('/api/lessons').json() if item['id'] == lesson['id'])
-    assert set(public) == {'id', 'title', 'instructions', 'projectTemplate', 'schema'}
+    assert set(public) == {'id', 'title', 'instructions', 'projectTemplate', 'schema', 'schemaSql'}
     assert public['schema'] == lesson['schema']
     response = client.post('/api/projects', json={'name': lesson['title'], 'template': public['projectTemplate']})
     assert response.status_code == 201, response.text

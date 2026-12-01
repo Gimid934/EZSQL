@@ -11,6 +11,9 @@ def test_preview_matches_created_tables(tmp_path):
         response = client.post('/api/schema/sql', json={'schema': lesson['schema']})
         assert response.status_code == 200, response.text
         sql = response.json()['sql']
+        project = client.post('/api/projects', json={'name': 'DDL', 'template': lesson['projectTemplate']}).json()
+        assert project['schemaSql'] == sql
+        assert client.get('/api/projects/' + project['id']).json()['schemaSql'] == sql
         assert '__ezsql_project' not in sql
         with sqlite3.connect(':memory:') as preview, sqlite3.connect(':memory:') as actual:
             preview.executescript(sql)
@@ -19,7 +22,7 @@ def test_preview_matches_created_tables(tmp_path):
                 name = table['name']
                 for pragma in ('table_info', 'foreign_key_list'):
                     assert preview.execute(f'PRAGMA {pragma}("{name}")').fetchall() == actual.execute(f'PRAGMA {pragma}("{name}")').fetchall()
-    assert client.get('/api/projects').json() == []
+    assert len(client.get('/api/projects').json()) == len(LESSONS)
 
 
 def test_preview_empty_and_invalid_schema(tmp_path):

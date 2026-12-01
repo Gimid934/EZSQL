@@ -807,6 +807,10 @@
           },
           "schema": {
             "$ref": "#/components/schemas/Schema"
+          },
+          "schemaSql": {
+            "type": "string",
+            "description": "CREATE TABLE statements for schema"
           }
         },
         "required": [
@@ -851,6 +855,10 @@
           },
           "schema": {
             "$ref": "#/components/schemas/Schema"
+          },
+          "schemaSql": {
+            "type": "string",
+            "description": "CREATE TABLE statements for schema"
           }
         },
         "required": [

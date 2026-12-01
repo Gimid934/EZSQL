@@ -289,7 +289,9 @@ def create_app(data_dir=None):
         return db
 
     def read(db):
-        return json.loads(db.execute('SELECT payload FROM __ezsql_project').fetchone()[0])
+        project = json.loads(db.execute('SELECT payload FROM __ezsql_project').fetchone()[0])
+        project['schemaSql'] = '\n\n'.join(s + ';' for s in schema_statements(project['schema']))
+        return project
 
     @app.post('/api/schema/sql')
     def preview_schema(body: SchemaPreview):
@@ -328,7 +330,7 @@ def create_app(data_dir=None):
                 db.execute('INSERT INTO __ezsql_project VALUES (?)', (json.dumps(project, ensure_ascii=False),))
         finally:
             db.close()
-        return project
+        return dict(project, schemaSql='\n\n'.join(s + ';' for s in schema_statements(schema)))
 
     @app.get('/api/projects/{project_id}')
     def get(project_id: str):
@@ -378,6 +380,7 @@ def create_app(data_dir=None):
             if db.execute('PRAGMA foreign_key_check').fetchone():
                 invalid('Связь не соответствует сохранённым данным.')
             project.update(schema=schema, revision=project['revision'] + 1)
+            project['schemaSql'] = '\n\n'.join(s + ';' for s in schema_statements(schema))
             db.execute('UPDATE __ezsql_project SET payload = ?', (json.dumps(project, ensure_ascii=False),))
             db.commit()
             return project
@@ -407,7 +410,8 @@ def create_app(data_dir=None):
 
     @app.get('/api/lessons')
     def lessons():
-        return [{key: lesson[key] for key in ('id', 'title', 'instructions', 'projectTemplate', 'schema')}
+        return [dict({key: lesson[key] for key in ('id', 'title', 'instructions', 'projectTemplate', 'schema')},
+                     schemaSql='\n\n'.join(s + ';' for s in schema_statements(lesson['schema'])))
                 for lesson in LESSONS]
 
     def progress_db():
