@@ -45,7 +45,10 @@ let gesture;
 function showPage() {
   const route = location.hash.slice(1);
   const taskOpen = route === "task-university" || route.startsWith("task/");
-  const page = taskOpen || route === "workspace" ? "workspace" : route === "tasks" ? "tasks" : "home";
+  const referenceTopic = route.startsWith("reference/");
+  const page = taskOpen || route === "workspace" ? "workspace"
+    : route === "tasks" ? "tasks"
+    : route === "reference" || referenceTopic ? "reference" : "home";
   for (const view of document.querySelectorAll(".view")) view.hidden = view.id !== page;
   for (const link of document.querySelectorAll("[data-page]")) {
     if (link.dataset.page === page) link.setAttribute("aria-current", "page");
@@ -57,6 +60,7 @@ function showPage() {
     : "Добавьте таблицу или изучите связи готовой схемы.";
   document.querySelector("#back-to-tasks").hidden = !taskOpen;
   if (page === "workspace") drawConnections();
+  if (referenceTopic) document.getElementById(route)?.focus();
 }
 
 window.addEventListener("hashchange", showPage);
