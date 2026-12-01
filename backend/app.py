@@ -12,6 +12,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 from typing import Literal
 
+LESSONS = json.loads(Path(__file__).with_name('lessons.json').read_text(encoding='utf-8'))
+LESSONS_BY_ID = {lesson['id']: lesson for lesson in LESSONS}
+TEMPLATES = {lesson['projectTemplate']: lesson for lesson in LESSONS}
+TemplateName = Literal[tuple(TEMPLATES)]
+
 
 class Model(BaseModel):
     model_config = ConfigDict(strict=True, allow_inf_nan=False)
@@ -42,7 +47,7 @@ class Schema(Model):
 
 class CreateProject(Model):
     name: str
-    template: Literal['university'] | None = None
+    template: TemplateName | None = None
 
 
 class SaveSchema(Model):
@@ -169,6 +174,14 @@ def seed_university(db):
                    [(1, 'Анна', 20, 1), (2, 'Иван', 19, 1), (3, 'Мария', 21, 2)])
 
 
+def seed_lesson(db, lesson):
+    for table in lesson['schema']['tables']:
+        names = ', '.join(quote(c['name']) for c in table['columns'])
+        placeholders = ', '.join('?' for _ in table['columns'])
+        db.executemany('INSERT INTO ' + quote(table['name']) + ' (' + names +
+                       ') VALUES (' + placeholders + ')', lesson['data'][table['id']])
+
+
 def run_query(db, schema, query, unlimited=False):
     def fail(message):
         raise APIError(422, 'INVALID_QUERY', message)
@@ -282,7 +295,8 @@ def create_app(data_dir=None):
     @app.post('/api/projects', status_code=201)
     def create(body: CreateProject):
         project_id = uuid4().hex
-        schema = UNIVERSITY if body.template else {'tables': []}
+        lesson = TEMPLATES.get(body.template)
+        schema = lesson['schema'] if lesson else {'tables': []}
         project = dict(id=project_id, name=body.name, revision=1, schema=schema)
         db = sqlite3.connect(root / (project_id + '.sqlite3'))
         try:
@@ -290,9 +304,8 @@ def create_app(data_dir=None):
             with db:
                 db.execute('CREATE TABLE __ezsql_project (payload TEXT NOT NULL)')
                 create_tables(db, schema)
-                if body.template:
-                    db.executemany('INSERT INTO groups VALUES (?, ?)', [(1, 'ИТ-1'), (2, 'ИТ-2')])
-                    db.executemany('INSERT INTO students VALUES (?, ?, ?, ?)', [(1, 'Анна', 20, 1), (2, 'Иван', 19, 1), (3, 'Мария', 21, 2)])
+                if lesson:
+                    seed_lesson(db, lesson)
                 db.execute('INSERT INTO __ezsql_project VALUES (?)', (json.dumps(project, ensure_ascii=False),))
         finally:
             db.close()
@@ -375,9 +388,8 @@ def create_app(data_dir=None):
 
     @app.get('/api/lessons')
     def lessons():
-        return [dict(id='students-by-group', title='Студенты и группы',
-                     instructions='Выведите имена студентов от 20 лет и названия их групп. Отсортируйте по имени по возрастанию.',
-                     projectTemplate='university', schema=UNIVERSITY)]
+        return [{key: lesson[key] for key in ('id', 'title', 'instructions', 'projectTemplate', 'schema')}
+                for lesson in LESSONS]
 
     def progress_db():
         db = sqlite3.connect(root / 'progress.db')
@@ -394,16 +406,17 @@ def create_app(data_dir=None):
 
     @app.post('/api/exercises/{exercise_id}/attempt')
     def attempt(exercise_id: str, body: Query):
-        if exercise_id != 'students-by-group':
+        lesson = LESSONS_BY_ID.get(exercise_id)
+        if lesson is None:
             raise APIError(404, 'NOT_FOUND', 'Задание не найдено.')
         # Each attempt uses a new, fixed dataset independent of editable projects.
         db = sqlite3.connect(':memory:')
         try:
-            create_tables(db, UNIVERSITY)
-            seed_university(db)
-            actual = run_query(db, UNIVERSITY, body, unlimited=True)
-            expected_rows = [['Анна', 'ИТ-1'], ['Мария', 'ИТ-2']]
-            correct = actual['columns'] == ['name', 'title'] and actual['rows'] == expected_rows
+            create_tables(db, lesson['schema'])
+            seed_lesson(db, lesson)
+            actual = run_query(db, lesson['schema'], body, unlimited=True)
+            correct = (actual['columns'] == lesson['expectedColumns'] and
+                       actual['rows'] == lesson['expectedRows'])
         finally:
             db.close()
         if correct:
@@ -413,7 +426,10 @@ def create_app(data_dir=None):
                     db.execute('INSERT OR IGNORE INTO completed VALUES (?)', (exercise_id,))
             finally:
                 db.close()
-            feedback = 'Верно. Запрос вернул студентов от 20 лет и их группы.'
+            feedback = ('Верно. Запрос вернул студентов от 20 лет и их группы.'
+                        if exercise_id == 'students-by-group' else 'Верно. Результат соответствует условию задания.')
+        elif lesson['hint']:
+            feedback = lesson['hint']
         elif body.filter is None:
             feedback = 'Добавьте условие по возрасту, чтобы исключить студентов младше 20 лет.'
         else:

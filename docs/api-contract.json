@@ -54,7 +54,22 @@
                   "template": {
                     "type": "string",
                     "enum": [
-                      "university"
+                      "university",
+                      "library-books",
+                      "sports-times",
+                      "budget-costs",
+                      "market-stock",
+                      "cinema-evening",
+                      "travel-direct",
+                      "garden-temperature",
+                      "volunteer-open",
+                      "museum-halls",
+                      "transit-delays",
+                      "cafe-pastries",
+                      "repair-workshops",
+                      "recycling-glass",
+                      "delivery-late",
+                      "energy-readings"
                     ]
                   }
                 },
@@ -763,7 +778,22 @@
           "projectTemplate": {
             "type": "string",
             "enum": [
-              "university"
+              "university",
+              "library-books",
+              "sports-times",
+              "budget-costs",
+              "market-stock",
+              "cinema-evening",
+              "travel-direct",
+              "garden-temperature",
+              "volunteer-open",
+              "museum-halls",
+              "transit-delays",
+              "cafe-pastries",
+              "repair-workshops",
+              "recycling-glass",
+              "delivery-late",
+              "energy-readings"
             ]
           },
           "schema": {
