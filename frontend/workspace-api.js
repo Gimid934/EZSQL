@@ -3,6 +3,10 @@
 const byId = (id) => document.getElementById(id);
 const projectList = byId("projects");
 const projectStatus = byId("project-status");
+const projectNameDialog = byId("project-name-dialog");
+const projectName = byId("project-name");
+const projectNameStatus = byId("project-name-status");
+let renamingProject = false;
 const queryForm = byId("query-form");
 const queryStatus = byId("query-status");
 const queryTable = byId("query-table");
@@ -91,6 +95,8 @@ function warnUnsavedChanges(event) {
 function updateControls() {
   byId("open-project").disabled = projectBusy || !projectList.value;
   for (const id of ["projects", "create-project", "reload-projects"]) byId(id).disabled = projectBusy;
+  byId("rename-project").disabled = projectBusy || !project;
+  byId("submit-project-name").disabled = projectBusy;
   byId("save-project").disabled = projectBusy || !project || !dirty;
   byId("submit-query").disabled = !tables.length || queryBusy || (isTask() ? !serverLessons.has(taskId()) : projectBusy || !project || dirty);
   for (const tool of palette.querySelectorAll("[data-tool]")) {
@@ -98,7 +104,7 @@ function updateControls() {
     tool.disabled = projectBusy || isTask() || (needsTable && !tables.length);
     tool.draggable = !tool.disabled;
   }
-  for (const button of cards.querySelectorAll(".schema-remove")) {
+  for (const button of cards.querySelectorAll(".schema-remove, .schema-edit-link")) {
     button.hidden = isTask();
     button.disabled = projectBusy;
   }
@@ -124,15 +130,15 @@ async function loadProjectList(selected) {
   return projects;
 }
 
-async function projectAction(action) {
+async function projectAction(action, feedback = projectStatus) {
   if (projectBusy) return;
   projectBusy = true;
-  projectStatus.textContent = "Обращение к серверу…";
+  feedback.textContent = "Обращение к серверу…";
   updateControls();
   try {
     await action();
   } catch (error) {
-    projectStatus.textContent = error.code === "REVISION_CONFLICT"
+    feedback.textContent = error.code === "REVISION_CONFLICT"
       ? `${error.message} Черновик сохранён на экране. Откройте проект заново, чтобы загрузить серверную версию.`
       : error.message;
   } finally {
@@ -161,14 +167,46 @@ byId("open-project").addEventListener("click", () => {
   if (!mayReplaceDraft()) return;
   projectAction(async () => setProject(await api.project(projectList.value)));
 });
+function openProjectName(renaming) {
+  renamingProject = renaming;
+  byId("project-name-title").textContent = renaming ? "Переименовать проект" : "Создать проект из примера «Университет»";
+  byId("submit-project-name").textContent = renaming ? "Переименовать" : "Создать";
+  projectName.value = renaming ? project.name : "";
+  projectNameStatus.textContent = "";
+  projectNameDialog.showModal();
+}
+
 byId("create-project").addEventListener("click", () => {
-  if (!mayReplaceDraft()) return;
+  if (mayReplaceDraft()) openProjectName(false);
+});
+byId("rename-project").addEventListener("click", () => openProjectName(true));
+byId("cancel-project-name").addEventListener("click", () => projectNameDialog.close());
+byId("project-name-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const name = projectName.value.trim();
+  if (!name) {
+    projectNameStatus.textContent = "Введите название проекта.";
+    projectName.focus();
+    return;
+  }
   projectAction(async () => {
-    const created = await api.create();
-    setProject(created);
-    if (![...projectList.options].some((option) => option.value === created.id)) projectList.add(new Option(created.name, created.id));
-    projectList.value = created.id;
-  });
+    if (renamingProject) {
+      const updated = await api.rename(project.id, name, project.revision);
+      project = { ...updated, schema: project.schema };
+      syncWorkspace();
+      refreshSchemaPreview();
+      projectStatus.textContent = dirty
+        ? "Проект переименован. Правки схемы ещё не сохранены."
+        : `Проект переименован. Версия: ${project.revision}.`;
+    } else {
+      setProject(await api.create(name));
+    }
+    const option = [...projectList.options].find((item) => item.value === project.id);
+    if (option) option.text = project.name;
+    else projectList.add(new Option(project.name, project.id));
+    projectList.value = project.id;
+    projectNameDialog.close();
+  }, projectNameStatus);
 });
 byId("save-project").addEventListener("click", () => projectAction(async () => {
   const saved = await api.save(project.id, project.revision, project.schema.tables);

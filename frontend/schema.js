@@ -40,6 +40,7 @@ const dataTypes = ["TEXT", "INTEGER", "REAL"];
 let scale = 1;
 let draggedTool;
 let activeTool;
+let editingLink;
 let dropPosition;
 let returnFocus;
 let gesture;
@@ -114,6 +115,13 @@ function render() {
       if (field.primaryKey) row.append(element("span", "PK", "key"));
       if (field.references) {
         row.append(element("span", "FK", "key"));
+        const editLink = element("button", "↗", "schema-edit-link");
+        editLink.type = "button";
+        const label = `Изменить связь ${table.name}.${field.name}`;
+        editLink.title = label;
+        editLink.setAttribute("aria-label", label);
+        editLink.addEventListener("click", () => openTool("edit-relation", table.id, null, editLink, field));
+        row.append(editLink);
         relations.append(element("li", `${table.name}.${field.name} → ${field.references.tableId}.${field.references.columnId}`));
       }
       row.append(element("span", field.type, "type"));
@@ -185,26 +193,29 @@ function moveCard(card, x, y) {
   drawConnections();
 }
 
-function openTool(tool, tableId, position, trigger) {
+function openTool(tool, tableId, position, trigger, field) {
   activeTool = tool;
+  editingLink = field;
   dropPosition = position;
   returnFocus = trigger;
   const creating = tool === "table" || tool === "courses";
-  const linking = tool === "relation";
+  const linking = tool === "relation" || Boolean(editingLink);
   form.reset();
   fields.replaceChildren();
   error.textContent = "";
-  document.querySelector("#editor-title").textContent = creating ? "Новая таблица" : linking ? "Внешний ключ" : "Новое поле";
+  document.querySelector("#editor-title").textContent = editingLink ? `Связь поля ${editingLink.name}`
+    : creating ? "Новая таблица" : linking ? "Внешний ключ" : "Новое поле";
   nameInput.closest("label").hidden = !creating;
   nameInput.disabled = !creating;
   form.querySelector("small").hidden = !creating;
   form.querySelector("p").hidden = !creating;
-  document.querySelector("#existing-table").hidden = creating;
+  document.querySelector("#existing-table").hidden = creating || Boolean(editingLink);
   fields.closest("fieldset").hidden = linking;
   targetLabel.hidden = !creating && !linking;
   tablePicker.replaceChildren(...tables.map((table) => new Option(table.name, table.id)));
   if (tableId) tablePicker.value = tableId;
   updateTargets();
+  if (editingLink) target.value = editingLink.references.tableId;
   if (tool === "courses") {
     nameInput.value = "courses";
     appendField("title", "TEXT");
@@ -216,9 +227,11 @@ function openTool(tool, tableId, position, trigger) {
 
 function updateTargets() {
   const creating = activeTool === "table" || activeTool === "courses";
-  target.replaceChildren(new Option(creating ? "Без связи" : "Выберите таблицу", ""));
+  target.replaceChildren(new Option(editingLink ? "Без связи (удалить связь)" : creating ? "Без связи" : "Выберите таблицу", ""));
   for (const table of tables) {
-    if (creating || table.id !== tablePicker.value) target.add(new Option(table.name, table.id));
+    if (creating || table.id !== tablePicker.value || table.id === editingLink?.references.tableId) {
+      target.add(new Option(table.name, table.id));
+    }
   }
   target.required = activeTool === "relation";
 }
@@ -352,6 +365,25 @@ function removeField(table, field) {
   tableCards.get(table.id).querySelector("h3").focus({ preventScroll: true });
 }
 
+function updateLink(table, field) {
+  const related = tables.find((item) => item.id === target.value);
+  const key = related?.columns.find((item) => item.primaryKey);
+  if (target.value && !key) {
+    error.textContent = "У выбранной таблицы нет первичного ключа.";
+    target.focus();
+    return;
+  }
+  dialog.close();
+  if (related?.id === field.references.tableId && key?.id === field.references.columnId) return;
+  const previous = table.columns;
+  const { references, ...plainField } = field;
+  const updated = key ? { ...plainField, type: key.type, references: { tableId: related.id, columnId: key.id } } : plainField;
+  rememberSchemaEdit(() => { table.columns = previous; });
+  table.columns = previous.map((item) => item === field ? updated : item);
+  schemaChanged(key ? `Связь поля ${field.name} изменена.` : `Связь поля ${field.name} снята. Поле сохранено.`);
+  tableCards.get(table.id).querySelector("h3").focus({ preventScroll: true });
+}
+
 function removeTable(table) {
   const editedTables = tables;
   const index = editedTables.indexOf(table);
@@ -386,6 +418,10 @@ undoSchema.addEventListener("click", () => {
 form.addEventListener("submit", (event) => {
   event.preventDefault();
   const existing = nameInput.disabled ? tables.find((table) => table.id === tablePicker.value) : null;
+  if (editingLink) {
+    updateLink(existing, editingLink);
+    return;
+  }
   const name = existing?.name ?? nameInput.value;
   const normalizedName = name.toLowerCase();
   if (!existing && (normalizedName === "__ezsql_project" || normalizedName.startsWith("sqlite_"))) {
