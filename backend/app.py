@@ -9,7 +9,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from typing import Literal
 
 LESSONS = json.loads(Path(__file__).with_name('lessons.json').read_text(encoding='utf-8'))
@@ -45,14 +45,30 @@ class Schema(Model):
     tables: list[Table]
 
 
-class CreateProject(Model):
+class ProjectName(Model):
     name: str
+
+    @field_validator('name')
+    @classmethod
+    def meaningful_name(cls, value):
+        value = value.strip()
+        if not value:
+            raise ValueError('Project name must not be empty')
+        return value
+
+
+class CreateProject(ProjectName):
     template: TemplateName | None = None
+
+
+class RenameProject(ProjectName):
+    revision: int
 
 
 class SaveSchema(Model):
     revision: int
     schema_: Schema = Field(alias='schema')
+    confirmDataLoss: bool = False
 
 
 class SchemaPreview(Model):
@@ -286,7 +302,7 @@ def create_app(data_dir=None):
     app = FastAPI(title='EZ SQL')
     app.add_middleware(CORSMiddleware, allow_origins=['null'],
                        allow_origin_regex=r'https?://(localhost|127\.0\.0\.1)(:[0-9]+)?',
-                       allow_methods=['GET', 'POST', 'PUT'], allow_headers=['Content-Type'])
+                       allow_methods=['GET', 'POST', 'PUT', 'PATCH'], allow_headers=['Content-Type'])
 
     @app.exception_handler(APIError)
     async def api_error(request, exc):
@@ -358,6 +374,21 @@ def create_app(data_dir=None):
         finally:
             db.close()
 
+    @app.patch('/api/projects/{project_id}')
+    def rename(project_id: str, body: RenameProject):
+        db = connect(project_id)
+        try:
+            db.execute('BEGIN IMMEDIATE')
+            project = read(db)
+            if project['revision'] != body.revision:
+                raise APIError(409, 'REVISION_CONFLICT', 'Проект уже изменён. Откройте актуальную версию.')
+            project.update(name=body.name, revision=project['revision'] + 1)
+            db.execute('UPDATE __ezsql_project SET payload = ?', (json.dumps(project, ensure_ascii=False),))
+            db.commit()
+            return project
+        finally:
+            db.close()
+
     @app.put('/api/projects/{project_id}/schema')
     def save(project_id: str, body: SaveSchema):
         db = connect(project_id)
@@ -381,7 +412,14 @@ def create_app(data_dir=None):
                     new = new_tables.get(tid)
                     old_cols = {c['id']: c for c in table['columns']}
                     new_cols = {c['id']: c for c in new['columns']} if new else {}
-                    if not new or any(cid not in new_cols or c['type'] != new_cols[cid]['type'] or c['primaryKey'] != new_cols[cid]['primaryKey'] for cid, c in old_cols.items()):
+                    # Consent applies only to deletion, not implicit conversion of values/keys.
+                    if new and any((cid not in new_cols and c['primaryKey']) or
+                                   (cid in new_cols and (c['type'] != new_cols[cid]['type'] or
+                                                       c['primaryKey'] != new_cols[cid]['primaryKey']))
+                                   for cid, c in old_cols.items()):
+                        raise APIError(409, 'UNSAFE_SCHEMA_CHANGE', 'Нельзя менять тип или первичный ключ заполненной таблицы.')
+                    loses_data = not new or any(cid not in new_cols for cid in old_cols)
+                    if loses_data and not body.confirmDataLoss:
                         raise APIError(409, 'UNSAFE_SCHEMA_CHANGE', 'Изменение может привести к потере данных.')
             for table in old_tables.values():
                 db.execute('DROP TABLE ' + quote(table['name']))
@@ -429,6 +467,7 @@ def create_app(data_dir=None):
     @app.get('/api/lessons')
     def lessons():
         return [dict({key: lesson[key] for key in ('id', 'title', 'instructions', 'projectTemplate', 'schema')},
+                     **({'difficulty': lesson['difficulty']} if lesson.get('difficulty') else {}),
                      schemaSql='\n\n'.join(s + ';' for s in schema_statements(lesson['schema'])))
                 for lesson in LESSONS]
 
@@ -477,6 +516,15 @@ def create_app(data_dir=None):
             feedback = 'Проверьте выбранные поля, связь групп, условие возраста и сортировку по имени.'
         return {'correct': correct, 'feedback': feedback}
 
+    def contract_openapi():
+        # Serve the maintained contract, including real response/error bodies,
+        # rather than FastAPI's untyped response and default validation error.
+        if app.openapi_schema is None:
+            path = Path(__file__).resolve().parent.parent / 'docs' / 'api-contract.json'
+            app.openapi_schema = json.loads(path.read_text(encoding='utf-8'))
+        return app.openapi_schema
+
+    app.openapi = contract_openapi
     return app
 
 

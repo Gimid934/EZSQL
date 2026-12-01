@@ -3,7 +3,7 @@
   "info": {
     "title": "EZ SQL",
     "version": "0.1.0",
-    "description": "Проект для согласования. Репозиторий не содержит реализации. Идентификаторы полей берутся из текущей схемы, для заданий — из шаблона. По умолчанию выдаётся до 100 строк."
+    "description": "Local EZ SQL API. SQL execution uses bound parameters; displaySql is standalone SQL for copying. IDs are stable references, not SQL names."
   },
   "paths": {
     "/api/projects": {
@@ -49,10 +49,15 @@
                 "type": "object",
                 "properties": {
                   "name": {
-                    "type": "string"
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "User-visible project name, whitespace is trimmed; blank names are rejected."
                   },
                   "template": {
-                    "type": "string",
+                    "type": [
+                      "string",
+                      "null"
+                    ],
                     "enum": [
                       "university",
                       "library-books",
@@ -69,7 +74,8 @@
                       "repair-workshops",
                       "recycling-glass",
                       "delivery-late",
-                      "energy-readings"
+                      "energy-readings",
+                      null
                     ]
                   }
                 },
@@ -143,6 +149,71 @@
             }
           }
         }
+      },
+      "patch": {
+        "summary": "Rename project without changing its schema or data",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameProject"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Renamed project with incremented revision",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Project"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Project not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale revision",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid name or request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/projects/{id}/schema": {
@@ -170,6 +241,11 @@
                   },
                   "schema": {
                     "$ref": "#/components/schemas/Schema"
+                  },
+                  "confirmDataLoss": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Set true only after explicit UI confirmation of deleting populated tables/non-PK columns in this exact schema/revision. Does not bypass stale revisions, invalid FK, or type/PK conversion restrictions. Never persist as a preference."
                   }
                 },
                 "required": [
@@ -221,7 +297,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Full schema and current revision. Stale revision gives 409 REVISION_CONFLICT. Deletion of populated tables/non-PK columns requires confirmDataLoss=true after explicit UI confirmation; otherwise 409 UNSAFE_SCHEMA_CHANGE. Changing type/PK of populated tables remains 409 regardless of confirmation. Invalid PK/FK/names/capacity gives 422 INVALID_SCHEMA. Rejected changes preserve schema, revision and rows."
       }
     },
     "/api/projects/{id}/query/execute": {
@@ -572,7 +649,8 @@
         "type": "object",
         "properties": {
           "id": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "name": {
             "type": "string",
@@ -587,22 +665,31 @@
             ]
           },
           "primaryKey": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Exactly one PK per table; INTEGER, REAL and TEXT are supported. Its ID need not be id."
           },
           "references": {
-            "type": "object",
-            "properties": {
-              "tableId": {
-                "type": "string"
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "tableId": {
+                    "type": "string"
+                  },
+                  "columnId": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "tableId",
+                  "columnId"
+                ]
               },
-              "columnId": {
-                "type": "string"
+              {
+                "type": "null"
               }
-            },
-            "required": [
-              "tableId",
-              "columnId"
-            ]
+            ],
+            "description": "Optional; omitted or null means no FK. IDs resolve to the referenced table PK of the same type."
           }
         },
         "required": [
@@ -641,71 +728,92 @@
             "minItems": 1
           },
           "join": {
-            "type": "object",
-            "properties": {
-              "tableId": {
-                "type": "string"
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "tableId": {
+                    "type": "string"
+                  },
+                  "left": {
+                    "$ref": "#/components/schemas/Field"
+                  },
+                  "right": {
+                    "$ref": "#/components/schemas/Field"
+                  }
+                },
+                "required": [
+                  "tableId",
+                  "left",
+                  "right"
+                ]
               },
-              "left": {
-                "$ref": "#/components/schemas/Field"
-              },
-              "right": {
-                "$ref": "#/components/schemas/Field"
+              {
+                "type": "null"
               }
-            },
-            "required": [
-              "tableId",
-              "left",
-              "right"
             ]
           },
           "filter": {
-            "type": "object",
-            "properties": {
-              "field": {
-                "$ref": "#/components/schemas/Field"
-              },
-              "op": {
-                "type": "string",
-                "enum": [
-                  "=",
-                  "!=",
-                  "<",
-                  ">",
-                  "<=",
-                  ">="
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "field": {
+                    "$ref": "#/components/schemas/Field"
+                  },
+                  "op": {
+                    "type": "string",
+                    "enum": [
+                      "=",
+                      "!=",
+                      "<",
+                      ">",
+                      "<=",
+                      ">="
+                    ]
+                  },
+                  "value": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                },
+                "required": [
+                  "field",
+                  "op",
+                  "value"
                 ]
               },
-              "value": {
-                "type": [
-                  "string",
-                  "number"
-                ]
+              {
+                "type": "null"
               }
-            },
-            "required": [
-              "field",
-              "op",
-              "value"
             ]
           },
           "sort": {
-            "type": "object",
-            "properties": {
-              "field": {
-                "$ref": "#/components/schemas/Field"
-              },
-              "direction": {
-                "type": "string",
-                "enum": [
-                  "ASC",
-                  "DESC"
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "field": {
+                    "$ref": "#/components/schemas/Field"
+                  },
+                  "direction": {
+                    "type": "string",
+                    "enum": [
+                      "ASC",
+                      "DESC"
+                    ]
+                  }
+                },
+                "required": [
+                  "field",
+                  "direction"
                 ]
+              },
+              {
+                "type": "null"
               }
-            },
-            "required": [
-              "field",
-              "direction"
             ]
           },
           "limit": {
@@ -723,7 +831,8 @@
         "type": "object",
         "properties": {
           "sql": {
-            "type": "string"
+            "type": "string",
+            "description": "Parameterized SELECT for backward compatibility. Execute with params. Public LIMIT is embedded; internal limit+1 is not returned."
           },
           "explanation": {
             "type": "string"
@@ -758,7 +867,7 @@
                 "number"
               ]
             },
-            "description": "Bound values for placeholders in sql, in order. Public LIMIT is embedded in sql."
+            "description": "Values for every placeholder in sql, in order. Never includes the internal limit+1 value."
           },
           "displaySql": {
             "type": "string",
@@ -782,7 +891,8 @@
               "type": "object",
               "properties": {
                 "id": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 1
                 },
                 "name": {
                   "type": "string",
@@ -792,7 +902,9 @@
                   "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/Column"
-                  }
+                  },
+                  "minItems": 1,
+                  "description": "Exactly one column has primaryKey=true. Maximum count is the actual SQLite build limit."
                 }
               },
               "required": [
@@ -805,7 +917,8 @@
         },
         "required": [
           "tables"
-        ]
+        ],
+        "description": "Empty tables is valid. Each nonempty table has exactly one PK. Table IDs and case-insensitive SQL names are unique. Column IDs and case-insensitive SQL names are unique within each table. FK references a PK by tableId/columnId and has the same type. Table names sqlite_* and __ezsql_project are reserved case-insensitively. SQLite column capacity is checked at runtime (normally 2000)."
       },
       "Project": {
         "type": "object",
@@ -824,7 +937,7 @@
           },
           "schemaSql": {
             "type": "string",
-            "description": "CREATE TABLE statements for schema"
+            "description": "DDL of the returned schema. CREATE TABLE only; no service tables or INSERT data."
           }
         },
         "required": [
@@ -873,6 +986,15 @@
           "schemaSql": {
             "type": "string",
             "description": "CREATE TABLE statements for schema"
+          },
+          "difficulty": {
+            "type": "string",
+            "enum": [
+              "easy",
+              "medium",
+              "hard"
+            ],
+            "description": "Optional level; introductory university lesson has no level. IDs and existing progress remain stable."
           }
         },
         "required": [
@@ -928,6 +1050,23 @@
         "required": [
           "error"
         ]
+      },
+      "RenameProject": {
+        "type": "object",
+        "required": [
+          "name",
+          "revision"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "User-visible project name, whitespace is trimmed; blank names are rejected."
+          },
+          "revision": {
+            "type": "integer"
+          }
+        }
       }
     }
   }
