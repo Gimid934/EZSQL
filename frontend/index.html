@@ -308,6 +308,17 @@
       </div>
     </section>
   </main>
+  <dialog id="data-loss-dialog" aria-labelledby="data-loss-title" aria-describedby="data-loss-description">
+    <form method="dialog">
+      <h2 id="data-loss-title">Удалить сохранённые данные?</h2>
+      <p id="data-loss-description">После сохранения данные в удаляемых таблицах и полях будут утрачены. Изменения в черновике:</p>
+      <ul id="data-loss-items"></ul>
+      <div class="actions">
+        <button type="submit" class="secondary" value="cancel" autofocus>Отмена</button>
+        <button type="submit" value="confirm">Удалить и сохранить</button>
+      </div>
+    </form>
+  </dialog>
   <dialog id="project-name-dialog" aria-labelledby="project-name-title">
     <form id="project-name-form">
       <h2 id="project-name-title">Название проекта</h2>
