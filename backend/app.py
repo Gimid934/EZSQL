@@ -149,6 +149,19 @@ def create_tables(db, schema):
         db.execute('CREATE TABLE ' + quote(table['name']) + ' (' + ', '.join(definitions) + ')')
 
 
+def validate_sqlite_limits(db, schema):
+    # Python 3.10 has no Connection.getlimit; read the build-time limit there.
+    if hasattr(db, 'getlimit'):
+        max_columns = db.getlimit(sqlite3.SQLITE_LIMIT_COLUMN)
+    else:
+        options = [row[0] for row in db.execute('PRAGMA compile_options')]
+        max_columns = next((int(option.split('=')[1]) for option in options
+                            if option.startswith('MAX_COLUMN=')), 2000)
+    for table in schema['tables']:
+        if len(table['columns']) > max_columns:
+            invalid(f'В таблице допускается не более {max_columns} колонок (предел SQLite).')
+
+
 
 def seed_university(db):
     db.executemany('INSERT INTO groups VALUES (?, ?)', [(1, 'ИТ-1'), (2, 'ИТ-2')])
@@ -305,6 +318,7 @@ def create_app(data_dir=None):
                 raise APIError(409, 'REVISION_CONFLICT', 'Схема уже изменена. Откройте актуальную версию.')
             schema = body.schema_.model_dump(exclude_none=True)
             validate_schema(schema)
+            validate_sqlite_limits(db, schema)
             # Rebuild inside one transaction; preserve values by stable table/column IDs.
             old_tables = {t['id']: t for t in project['schema']['tables']}
             new_tables = {t['id']: t for t in schema['tables']}
@@ -337,6 +351,15 @@ def create_app(data_dir=None):
             return project
         except sqlite3.IntegrityError:
             raise APIError(422, 'INVALID_SCHEMA', 'Схема нарушает ограничения сохранённых данных.')
+        except sqlite3.OperationalError as exc:
+            # Only schema capacity errors are input errors; do not hide disk/lock failures.
+            if any(reason in str(exc).lower() for reason in (
+                    'too many columns', 'too many sql variables', 'statement too long',
+                    'string or blob too big', 'too many terms')):
+                invalid('Схема превышает допустимый размер SQLite. Уменьшите число полей или размер схемы.')
+            raise
+        except sqlite3.DataError:
+            invalid('Схема превышает допустимый размер SQLite. Уменьшите число полей или размер схемы.')
         finally:
             db.close()
 
