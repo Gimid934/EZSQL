@@ -55,6 +55,10 @@ class SaveSchema(Model):
     schema_: Schema = Field(alias='schema')
 
 
+class SchemaPreview(Model):
+    schema_: Schema = Field(alias='schema')
+
+
 
 class QueryField(Model):
     tableId: str
@@ -139,8 +143,9 @@ def quote(name):
     return '"' + name + '"'
 
 
-def create_tables(db, schema):
+def schema_statements(schema):
     tables = {t['id']: t for t in schema['tables']}
+    statements = []
     for table in schema['tables']:
         definitions = []
         for col in table['columns']:
@@ -151,7 +156,13 @@ def create_tables(db, schema):
                 target_col = next(c for c in target['columns'] if c['id'] == ref['columnId'])
                 definition += ' REFERENCES ' + quote(target['name']) + '(' + quote(target_col['name']) + ')'
             definitions.append(definition)
-        db.execute('CREATE TABLE ' + quote(table['name']) + ' (' + ', '.join(definitions) + ')')
+        statements.append('CREATE TABLE ' + quote(table['name']) + ' (\n  ' + ',\n  '.join(definitions) + '\n)')
+    return statements
+
+
+def create_tables(db, schema):
+    for statement in schema_statements(schema):
+        db.execute(statement)
 
 
 def validate_sqlite_limits(db, schema):
@@ -265,7 +276,7 @@ def create_app(data_dir=None):
 
     @app.exception_handler(RequestValidationError)
     async def input_error(request: Request, exc):
-        code = ('INVALID_SCHEMA' if request.url.path.endswith('/schema') else
+        code = ('INVALID_SCHEMA' if request.url.path.endswith(('/schema', '/schema/sql')) else
                 'INVALID_QUERY' if request.url.path.endswith(('/query/execute', '/attempt')) else 'INVALID_INPUT')
         return JSONResponse(status_code=422, content={'error': {'code': code, 'message': 'Проверьте формат и обязательные поля запроса.'}})
 
@@ -279,6 +290,14 @@ def create_app(data_dir=None):
 
     def read(db):
         return json.loads(db.execute('SELECT payload FROM __ezsql_project').fetchone()[0])
+
+    @app.post('/api/schema/sql')
+    def preview_schema(body: SchemaPreview):
+        schema = body.schema_.model_dump(exclude_none=True)
+        validate_schema(schema)
+        with sqlite3.connect(':memory:') as db:
+            validate_sqlite_limits(db, schema)
+        return {'sql': '\n\n'.join(statement + ';' for statement in schema_statements(schema))}
 
     @app.get('/api/projects')
     def list_projects():
