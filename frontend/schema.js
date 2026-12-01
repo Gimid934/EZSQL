@@ -23,6 +23,8 @@ const status = document.querySelector("#status");
 const fields = document.querySelector("#fields");
 const addField = document.querySelector("#add-field");
 const palette = document.querySelector("#palette");
+const undoSchema = document.querySelector("#undo-schema");
+const schemaHistory = new WeakMap();
 const canvas = document.querySelector("#canvas");
 const extent = document.querySelector("#extent");
 const cards = document.querySelector("#tables");
@@ -315,11 +317,31 @@ zoomReset.addEventListener("click", () => zoom(1));
 document.querySelector("#cancel").addEventListener("click", () => dialog.close());
 dialog.addEventListener("close", () => returnFocus?.focus());
 
+function schemaChanged(message) {
+  render();
+  zoom(scale);
+  status.textContent = message;
+  document.dispatchEvent(new Event("schema-change"));
+}
+
+undoSchema.addEventListener("click", () => {
+  const undo = schemaHistory.get(tables)?.pop();
+  if (!undo) return;
+  undo();
+  schemaChanged("Последняя правка схемы отменена.");
+});
+
 form.addEventListener("submit", (event) => {
   event.preventDefault();
   const existing = nameInput.disabled ? tables.find((table) => table.id === tablePicker.value) : null;
   const name = existing?.name ?? nameInput.value;
-  if (!existing && tables.some((table) => table.name.toLowerCase() === name.toLowerCase())) {
+  const normalizedName = name.toLowerCase();
+  if (!existing && (normalizedName === "__ezsql_project" || normalizedName.startsWith("sqlite_"))) {
+    error.textContent = "Это имя таблицы зарезервировано. Выберите другое.";
+    nameInput.focus();
+    return;
+  }
+  if (!existing && tables.some((table) => table.name.toLowerCase() === normalizedName)) {
     error.textContent = "Таблица с таким именем уже есть.";
     form.elements.namedItem("name").focus();
     return;
@@ -328,13 +350,19 @@ form.addEventListener("submit", (event) => {
   const columns = existing ? [...existing.columns] : [primaryKey()];
   if (!targetLabel.hidden && target.value) {
     const related = tables.find((table) => table.id === target.value);
-    const fieldName = `${related.name}_id`;
+    const key = related?.columns.find((field) => field.primaryKey);
+    if (!key) {
+      error.textContent = "У выбранной таблицы нет первичного ключа.";
+      target.focus();
+      return;
+    }
+    const fieldName = `${related.name}_${key.name}`;
     if (columns.some((field) => field.name.toLowerCase() === fieldName.toLowerCase())) {
       error.textContent = `Поле ${fieldName} уже есть в таблице.`;
       target.focus();
       return;
     }
-    columns.push(column(fieldName, "INTEGER", { tableId: related.id, columnId: "id" }));
+    columns.push(column(fieldName, key.type, { tableId: related.id, columnId: key.id }));
   }
   for (const row of fields.children) {
     const input = row.querySelector("input");
@@ -346,20 +374,29 @@ form.addEventListener("submit", (event) => {
     }
     columns.push(column(fieldName, row.querySelector("select").value));
   }
-  if (existing) existing.columns = columns;
-  else {
+  const history = schemaHistory.get(tables) ?? [];
+  schemaHistory.set(tables, history);
+  if (existing) {
+    const previous = existing.columns;
+    history.push(() => { existing.columns = previous; });
+    existing.columns = columns;
+  } else {
+    const previousPosition = positions.get(name);
     const rect = canvas.getBoundingClientRect();
     positions.set(name, dropPosition ?? {
       x: (canvas.scrollLeft + Math.max(12, (rect.width - 236 * scale) / 2)) / scale,
       y: (canvas.scrollTop + 40 + ((tables.length - 2) % 4) * 28) / scale,
     });
     tables.push({ id: name, name, columns });
+    const editedTables = tables;
+    history.push(() => {
+      editedTables.pop();
+      if (previousPosition) positions.set(name, previousPosition);
+      else positions.delete(name);
+    });
   }
-  render();
-  zoom(scale);
   dialog.close();
-  status.textContent = existing ? `Таблица ${name} обновлена.` : `Таблица ${name} добавлена.`;
-  document.dispatchEvent(new Event("schema-change"));
+  schemaChanged(existing ? `Таблица ${name} обновлена.` : `Таблица ${name} добавлена.`);
 });
 
 render();

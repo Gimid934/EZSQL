@@ -83,20 +83,29 @@ function rememberedProject() {
   try { return localStorage.getItem("ezsql.projectId"); } catch { return null; }
 }
 
+function warnUnsavedChanges(event) {
+  event.preventDefault();
+  event.returnValue = true;
+}
+
 function updateControls() {
   byId("open-project").disabled = projectBusy || !projectList.value;
   for (const id of ["projects", "create-project", "reload-projects"]) byId(id).disabled = projectBusy;
   byId("save-project").disabled = projectBusy || !project || !dirty;
   byId("submit-query").disabled = queryBusy || (isTask() ? !serverLessons.has(taskId()) : projectBusy || !project || dirty);
-  for (const tool of palette.querySelectorAll("button")) {
+  for (const tool of palette.querySelectorAll("[data-tool]")) {
     tool.disabled = projectBusy || isTask();
     tool.draggable = !tool.disabled;
   }
+  undoSchema.disabled = projectBusy || isTask() || !schemaHistory.get(tables)?.length;
+  if (dirty || previewDirty) window.addEventListener("beforeunload", warnUnsavedChanges);
+  else window.removeEventListener("beforeunload", warnUnsavedChanges);
 }
 
 function setProject(next) {
   project = next;
   dirty = false;
+  previewDirty = false;
   rememberProject(next.id);
   syncWorkspace();
   refreshSchemaPreview();
@@ -166,12 +175,17 @@ document.addEventListener("schema-change", () => {
   setSqlPreview("query-sql");
   byId("query-result").hidden = true;
   queryStatus.textContent = "";
+  const changed = Boolean(schemaHistory.get(tables)?.length);
   if (project) {
-    dirty = true;
-    projectStatus.textContent = "Есть несохранённые изменения. Сохраните схему перед выполнением SELECT.";
+    dirty = changed;
+    projectStatus.textContent = dirty
+      ? "Есть несохранённые изменения. Сохраните схему перед выполнением SELECT."
+      : "Изменения отменены. Показана сохранённая схема.";
   } else {
-    previewDirty = true;
-    projectStatus.textContent = "Вы редактируете пример. Откройте или создайте серверный проект для сохранения.";
+    previewDirty = changed;
+    projectStatus.textContent = changed
+      ? "Вы редактируете пример. Откройте или создайте серверный проект для сохранения."
+      : "Изменения примера отменены.";
   }
   setupQuery();
   updateControls();
