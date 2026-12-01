@@ -477,6 +477,15 @@ def create_app(data_dir=None):
             feedback = 'Проверьте выбранные поля, связь групп, условие возраста и сортировку по имени.'
         return {'correct': correct, 'feedback': feedback}
 
+    def contract_openapi():
+        # Serve the maintained contract, including real response/error bodies,
+        # rather than FastAPI's untyped response and default validation error.
+        if app.openapi_schema is None:
+            path = Path(__file__).resolve().parent.parent / 'docs' / 'api-contract.json'
+            app.openapi_schema = json.loads(path.read_text(encoding='utf-8'))
+        return app.openapi_schema
+
+    app.openapi = contract_openapi
     return app
 
 
