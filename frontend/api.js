@@ -2,14 +2,16 @@
 
 const apiBase = document.querySelector('meta[name="api-base"]').content.replace(/\/+$/, "");
 
-async function requestApi(path, method = "GET", body) {
+async function requestApi(path, method = "GET", body, signal) {
   let response;
   try {
     response = await fetch(apiBase + path, {
       method,
+      signal,
       ...(body === undefined ? {} : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
     });
   } catch {
+    if (signal?.aborted) throw signal.reason;
     throw new Error("Сервер недоступен. Проверьте запуск API и повторите.");
   }
   const data = await response.json().catch(() => null);
@@ -28,6 +30,7 @@ const api = {
   project: (id) => requestApi(projectPath(id)),
   create: () => requestApi("/api/projects", "POST", { name: "Университет", template: "university" }),
   save: (id, revision, tables) => requestApi(projectPath(id) + "/schema", "PUT", { revision, schema: { tables } }),
+  previewSchema: (tables, signal) => requestApi("/api/schema/sql", "POST", { schema: { tables } }, signal),
   query: (id, query) => requestApi(projectPath(id) + "/query/execute", "POST", query),
   lessons: () => requestApi("/api/lessons"),
   attempt: (id, query) => requestApi("/api/exercises/" + encodeURIComponent(id) + "/attempt", "POST", query),

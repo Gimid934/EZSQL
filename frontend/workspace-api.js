@@ -31,6 +31,10 @@ const taskId = () => location.hash === "#task-university" ? "students-by-group"
   : location.hash.startsWith("#task/") ? location.hash.slice(6) : null;
 const isTask = () => taskId() !== null;
 const activeLesson = () => serverLessons.get(taskId());
+const schemaPreviewStatus = byId("schema-preview-status");
+const retrySchemaPreview = byId("retry-schema-preview");
+let schemaPreviewTimer;
+let schemaPreviewRequest;
 
 function setSqlPreview(id, sql) {
   const field = byId(id);
@@ -40,6 +44,37 @@ function setSqlPreview(id, sql) {
   byId(id + "-status").textContent = "";
 }
 const projectView = () => location.hash === "#workspace";
+
+function refreshSchemaPreview() {
+  clearTimeout(schemaPreviewTimer);
+  schemaPreviewRequest?.abort();
+  schemaPreviewRequest = undefined;
+  schemaPreviewStatus.textContent = "";
+  retrySchemaPreview.hidden = true;
+  const savedSql = dirty ? undefined : project?.schemaSql;
+  setSqlPreview("schema-sql", isTask() ? activeLesson()?.schemaSql : projectView() ? savedSql : "");
+  if (!projectView() || typeof savedSql === "string") return;
+
+  const request = new AbortController();
+  schemaPreviewRequest = request;
+  const snapshot = structuredClone(tables);
+  schemaPreviewStatus.textContent = "Загружаем SQL схемы…";
+  schemaPreviewTimer = setTimeout(async () => {
+    try {
+      const { sql } = await api.previewSchema(snapshot, request.signal);
+      if (request.signal.aborted) return;
+      if (typeof sql !== "string") throw new Error("Сервер не вернул SQL схемы.");
+      setSqlPreview("schema-sql", sql);
+      schemaPreviewStatus.textContent = sql ? "" : "В схеме пока нет таблиц.";
+    } catch (error) {
+      if (request.signal.aborted) return;
+      schemaPreviewStatus.textContent = `Не удалось получить SQL схемы. ${error.message}`;
+      retrySchemaPreview.hidden = false;
+    }
+  }, 150);
+}
+
+retrySchemaPreview.addEventListener("click", refreshSchemaPreview);
 const rememberProject = (id) => {
   try { localStorage.setItem("ezsql.projectId", id); } catch { /* Storage can be unavailable. */ }
 };
@@ -64,6 +99,7 @@ function setProject(next) {
   dirty = false;
   rememberProject(next.id);
   syncWorkspace();
+  refreshSchemaPreview();
   projectStatus.textContent = `Проект «${next.name}» открыт. Версия схемы: ${next.revision}.`;
 }
 
@@ -128,7 +164,6 @@ byId("save-project").addEventListener("click", () => projectAction(async () => {
 
 document.addEventListener("schema-change", () => {
   setSqlPreview("query-sql");
-  setSqlPreview("schema-sql");
   byId("query-result").hidden = true;
   queryStatus.textContent = "";
   if (project) {
@@ -140,12 +175,13 @@ document.addEventListener("schema-change", () => {
   }
   setupQuery();
   updateControls();
+  refreshSchemaPreview();
 });
 
 function syncWorkspace() {
   const task = isTask();
   const lesson = activeLesson();
-  setSqlPreview("schema-sql", task ? lesson?.schemaSql : dirty ? "" : project?.schemaSql);
+  if (task) setSqlPreview("schema-sql", lesson?.schemaSql);
   byId("project-controls").hidden = task;
   projectStatus.hidden = task;
   palette.hidden = task;
@@ -347,6 +383,7 @@ function onRouteChange() {
   queryStatus.textContent = "";
   byId("query-result").hidden = true;
   syncWorkspace();
+  refreshSchemaPreview();
   if (projectView() && !projectsLoaded) loadProjects();
   if (location.hash === "#tasks" || (isTask() && !lessonsLoaded)) loadLessons();
 }
