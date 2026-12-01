@@ -11,14 +11,6 @@ const filterField = byId("filter-field");
 const sortField = byId("sort-field");
 const queryFields = byId("query-fields");
 const previewTables = tables;
-const catalog = new Map([
-  ["students-by-group", {
-    id: "students-by-group", title: "Студенты и группы", area: "Университет",
-    instructions: "Выведите имена студентов от 20 лет и названия их групп. Отсортируйте по имени по возрастанию.",
-    schema: { tables: structuredClone(previewTables) },
-  }],
-  ...lessonPreviews.map((item) => [item.id, item]),
-]);
 let serverLessons = new Map();
 let completedExercises = null;
 let project;
@@ -28,6 +20,8 @@ let projectBusy = false;
 let projectsLoaded = false;
 let lessonsBusy = false;
 let lessonsLoaded = false;
+let lessonsError = "";
+const emptyLessonTables = [];
 let queryBusy = false;
 let visibleSchema;
 let joins = [];
@@ -36,7 +30,7 @@ let availableFields = [];
 const taskId = () => location.hash === "#task-university" ? "students-by-group"
   : location.hash.startsWith("#task/") ? location.hash.slice(6) : null;
 const isTask = () => taskId() !== null;
-const activeLesson = () => serverLessons.get(taskId()) ?? catalog.get(taskId());
+const activeLesson = () => serverLessons.get(taskId());
 const projectView = () => location.hash === "#workspace";
 const rememberProject = (id) => {
   try { localStorage.setItem("ezsql.projectId", id); } catch { /* Storage can be unavailable. */ }
@@ -145,7 +139,7 @@ function syncWorkspace() {
   projectStatus.hidden = task;
   palette.hidden = task;
   status.hidden = task;
-  const next = task ? lesson?.schema.tables ?? [] : project?.schema.tables ?? previewTables;
+  const next = task ? lesson?.schema.tables ?? emptyLessonTables : project?.schema.tables ?? previewTables;
   if (visibleSchema !== next) {
     byId("query-result").hidden = true;
     queryStatus.textContent = "";
@@ -159,10 +153,9 @@ function syncWorkspace() {
   }
   if (task) {
     byId("workspace-title").textContent = lesson?.title ?? "Задание";
-    byId("workspace-description").textContent = lesson?.instructions ?? "Задание не найдено.";
-    byId("task-tools").textContent = !lesson ? "" : !serverLessons.has(lesson.id)
-      ? "Предпросмотр. Проверка ответа пока недоступна на сервере."
-      : completedExercises?.has(lesson.id) ? "Задание выполнено." : "";
+    byId("workspace-description").textContent = lesson?.instructions ?? (lessonsBusy
+      ? "Загружаем задание…" : lessonsError || "Задание не найдено.");
+    byId("task-tools").textContent = lesson && completedExercises?.has(lesson.id) ? "Задание выполнено." : "";
   } else {
     byId("task-tools").textContent = "";
     if (project) byId("workspace-title").textContent = project.name;
@@ -173,15 +166,14 @@ function syncWorkspace() {
 }
 
 function renderCatalog() {
-  const cards = [...new Set([...catalog.keys(), ...serverLessons.keys()])].map((id) => {
-    const available = serverLessons.has(id);
-    const item = serverLessons.get(id) ?? catalog.get(id);
+  const cards = [...serverLessons.values()].map((item) => {
+    const { id } = item;
     const card = element("article", "", "task-card");
-    const state = !available ? "Предпросмотр" : completedExercises?.has(id) ? "Выполнено"
+    const state = completedExercises?.has(id) ? "Выполнено"
       : completedExercises ? "Не выполнено" : "Прогресс недоступен";
     const link = element("a", "Открыть задание", "button");
     link.href = "#task/" + id;
-    card.append(element("p", catalog.get(id)?.area ?? state, "lesson-area"), element("h2", item.title),
+    card.append(element("h2", item.title),
       element("p", item.instructions), element("p", state, "lesson-state"), link);
     return card;
   });
@@ -191,6 +183,8 @@ function renderCatalog() {
 async function loadLessons() {
   if (lessonsBusy) return;
   lessonsBusy = true;
+  lessonsError = "";
+  byId("reload-lessons").disabled = true;
   const message = byId("lessons-status");
   message.textContent = "Загружаем задание…";
   if (isTask()) syncWorkspace();
@@ -198,12 +192,18 @@ async function loadLessons() {
     const lessons = await api.lessons();
     serverLessons = new Map(lessons.map((item) => [item.id, item]));
     lessonsLoaded = true;
-    completedExercises = new Set((await api.progress()).completedExerciseIds);
-    message.textContent = "";
+    message.textContent = lessons.length ? "" : "На сервере пока нет заданий.";
+    try {
+      completedExercises = lessons.length ? new Set((await api.progress()).completedExerciseIds) : null;
+    } catch {
+      completedExercises = null;
+    }
   } catch (error) {
-    message.textContent = error.message;
+    lessonsError = error.message;
+    message.textContent = lessonsError;
   } finally {
     lessonsBusy = false;
+    byId("reload-lessons").disabled = false;
     renderCatalog();
     if (isTask()) syncWorkspace();
   }
