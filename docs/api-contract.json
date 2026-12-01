@@ -241,6 +241,11 @@
                   },
                   "schema": {
                     "$ref": "#/components/schemas/Schema"
+                  },
+                  "confirmDataLoss": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Set true only after explicit UI confirmation of deleting populated tables/non-PK columns in this exact schema/revision. Does not bypass stale revisions, invalid FK, or type/PK conversion restrictions. Never persist as a preference."
                   }
                 },
                 "required": [
@@ -293,7 +298,7 @@
             }
           }
         },
-        "description": "Full schema and current revision. Stale revision gives 409 REVISION_CONFLICT; data-destructive changes give 409 UNSAFE_SCHEMA_CHANGE; invalid PK/FK/names/capacity give 422 INVALID_SCHEMA. Rejected changes preserve schema, revision and rows."
+        "description": "Full schema and current revision. Stale revision gives 409 REVISION_CONFLICT. Deletion of populated tables/non-PK columns requires confirmDataLoss=true after explicit UI confirmation; otherwise 409 UNSAFE_SCHEMA_CHANGE. Changing type/PK of populated tables remains 409 regardless of confirmation. Invalid PK/FK/names/capacity gives 422 INVALID_SCHEMA. Rejected changes preserve schema, revision and rows."
       }
     },
     "/api/projects/{id}/query/execute": {

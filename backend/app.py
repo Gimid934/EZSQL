@@ -68,6 +68,7 @@ class RenameProject(ProjectName):
 class SaveSchema(Model):
     revision: int
     schema_: Schema = Field(alias='schema')
+    confirmDataLoss: bool = False
 
 
 class SchemaPreview(Model):
@@ -411,7 +412,14 @@ def create_app(data_dir=None):
                     new = new_tables.get(tid)
                     old_cols = {c['id']: c for c in table['columns']}
                     new_cols = {c['id']: c for c in new['columns']} if new else {}
-                    if not new or any(cid not in new_cols or c['type'] != new_cols[cid]['type'] or c['primaryKey'] != new_cols[cid]['primaryKey'] for cid, c in old_cols.items()):
+                    # Consent applies only to deletion, not implicit conversion of values/keys.
+                    if new and any((cid not in new_cols and c['primaryKey']) or
+                                   (cid in new_cols and (c['type'] != new_cols[cid]['type'] or
+                                                       c['primaryKey'] != new_cols[cid]['primaryKey']))
+                                   for cid, c in old_cols.items()):
+                        raise APIError(409, 'UNSAFE_SCHEMA_CHANGE', 'Нельзя менять тип или первичный ключ заполненной таблицы.')
+                    loses_data = not new or any(cid not in new_cols for cid in old_cols)
+                    if loses_data and not body.confirmDataLoss:
                         raise APIError(409, 'UNSAFE_SCHEMA_CHANGE', 'Изменение может привести к потере данных.')
             for table in old_tables.values():
                 db.execute('DROP TABLE ' + quote(table['name']))
