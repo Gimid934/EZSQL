@@ -12,6 +12,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 from typing import Literal
 
+LESSONS = json.loads(Path(__file__).with_name('lessons.json').read_text(encoding='utf-8'))
+LESSONS_BY_ID = {lesson['id']: lesson for lesson in LESSONS}
+TEMPLATES = {lesson['projectTemplate']: lesson for lesson in LESSONS}
+TemplateName = Literal[tuple(TEMPLATES)]
+
 
 class Model(BaseModel):
     model_config = ConfigDict(strict=True, allow_inf_nan=False)
@@ -42,11 +47,15 @@ class Schema(Model):
 
 class CreateProject(Model):
     name: str
-    template: Literal['university'] | None = None
+    template: TemplateName | None = None
 
 
 class SaveSchema(Model):
     revision: int
+    schema_: Schema = Field(alias='schema')
+
+
+class SchemaPreview(Model):
     schema_: Schema = Field(alias='schema')
 
 
@@ -134,8 +143,9 @@ def quote(name):
     return '"' + name + '"'
 
 
-def create_tables(db, schema):
+def schema_statements(schema):
     tables = {t['id']: t for t in schema['tables']}
+    statements = []
     for table in schema['tables']:
         definitions = []
         for col in table['columns']:
@@ -146,7 +156,26 @@ def create_tables(db, schema):
                 target_col = next(c for c in target['columns'] if c['id'] == ref['columnId'])
                 definition += ' REFERENCES ' + quote(target['name']) + '(' + quote(target_col['name']) + ')'
             definitions.append(definition)
-        db.execute('CREATE TABLE ' + quote(table['name']) + ' (' + ', '.join(definitions) + ')')
+        statements.append('CREATE TABLE ' + quote(table['name']) + ' (\n  ' + ',\n  '.join(definitions) + '\n)')
+    return statements
+
+
+def create_tables(db, schema):
+    for statement in schema_statements(schema):
+        db.execute(statement)
+
+
+def validate_sqlite_limits(db, schema):
+    # Python 3.10 has no Connection.getlimit; read the build-time limit there.
+    if hasattr(db, 'getlimit'):
+        max_columns = db.getlimit(sqlite3.SQLITE_LIMIT_COLUMN)
+    else:
+        options = [row[0] for row in db.execute('PRAGMA compile_options')]
+        max_columns = next((int(option.split('=')[1]) for option in options
+                            if option.startswith('MAX_COLUMN=')), 2000)
+    for table in schema['tables']:
+        if len(table['columns']) > max_columns:
+            invalid(f'В таблице допускается не более {max_columns} колонок (предел SQLite).')
 
 
 
@@ -154,6 +183,14 @@ def seed_university(db):
     db.executemany('INSERT INTO groups VALUES (?, ?)', [(1, 'ИТ-1'), (2, 'ИТ-2')])
     db.executemany('INSERT INTO students VALUES (?, ?, ?, ?)',
                    [(1, 'Анна', 20, 1), (2, 'Иван', 19, 1), (3, 'Мария', 21, 2)])
+
+
+def seed_lesson(db, lesson):
+    for table in lesson['schema']['tables']:
+        names = ', '.join(quote(c['name']) for c in table['columns'])
+        placeholders = ', '.join('?' for _ in table['columns'])
+        db.executemany('INSERT INTO ' + quote(table['name']) + ' (' + names +
+                       ') VALUES (' + placeholders + ')', lesson['data'][table['id']])
 
 
 def run_query(db, schema, query, unlimited=False):
@@ -239,7 +276,7 @@ def create_app(data_dir=None):
 
     @app.exception_handler(RequestValidationError)
     async def input_error(request: Request, exc):
-        code = ('INVALID_SCHEMA' if request.url.path.endswith('/schema') else
+        code = ('INVALID_SCHEMA' if request.url.path.endswith(('/schema', '/schema/sql')) else
                 'INVALID_QUERY' if request.url.path.endswith(('/query/execute', '/attempt')) else 'INVALID_INPUT')
         return JSONResponse(status_code=422, content={'error': {'code': code, 'message': 'Проверьте формат и обязательные поля запроса.'}})
 
@@ -252,7 +289,17 @@ def create_app(data_dir=None):
         return db
 
     def read(db):
-        return json.loads(db.execute('SELECT payload FROM __ezsql_project').fetchone()[0])
+        project = json.loads(db.execute('SELECT payload FROM __ezsql_project').fetchone()[0])
+        project['schemaSql'] = '\n\n'.join(s + ';' for s in schema_statements(project['schema']))
+        return project
+
+    @app.post('/api/schema/sql')
+    def preview_schema(body: SchemaPreview):
+        schema = body.schema_.model_dump(exclude_none=True)
+        validate_schema(schema)
+        with sqlite3.connect(':memory:') as db:
+            validate_sqlite_limits(db, schema)
+        return {'sql': '\n\n'.join(statement + ';' for statement in schema_statements(schema))}
 
     @app.get('/api/projects')
     def list_projects():
@@ -269,7 +316,8 @@ def create_app(data_dir=None):
     @app.post('/api/projects', status_code=201)
     def create(body: CreateProject):
         project_id = uuid4().hex
-        schema = UNIVERSITY if body.template else {'tables': []}
+        lesson = TEMPLATES.get(body.template)
+        schema = lesson['schema'] if lesson else {'tables': []}
         project = dict(id=project_id, name=body.name, revision=1, schema=schema)
         db = sqlite3.connect(root / (project_id + '.sqlite3'))
         try:
@@ -277,13 +325,12 @@ def create_app(data_dir=None):
             with db:
                 db.execute('CREATE TABLE __ezsql_project (payload TEXT NOT NULL)')
                 create_tables(db, schema)
-                if body.template:
-                    db.executemany('INSERT INTO groups VALUES (?, ?)', [(1, 'ИТ-1'), (2, 'ИТ-2')])
-                    db.executemany('INSERT INTO students VALUES (?, ?, ?, ?)', [(1, 'Анна', 20, 1), (2, 'Иван', 19, 1), (3, 'Мария', 21, 2)])
+                if lesson:
+                    seed_lesson(db, lesson)
                 db.execute('INSERT INTO __ezsql_project VALUES (?)', (json.dumps(project, ensure_ascii=False),))
         finally:
             db.close()
-        return project
+        return dict(project, schemaSql='\n\n'.join(s + ';' for s in schema_statements(schema)))
 
     @app.get('/api/projects/{project_id}')
     def get(project_id: str):
@@ -305,6 +352,7 @@ def create_app(data_dir=None):
                 raise APIError(409, 'REVISION_CONFLICT', 'Схема уже изменена. Откройте актуальную версию.')
             schema = body.schema_.model_dump(exclude_none=True)
             validate_schema(schema)
+            validate_sqlite_limits(db, schema)
             # Rebuild inside one transaction; preserve values by stable table/column IDs.
             old_tables = {t['id']: t for t in project['schema']['tables']}
             new_tables = {t['id']: t for t in schema['tables']}
@@ -332,11 +380,21 @@ def create_app(data_dir=None):
             if db.execute('PRAGMA foreign_key_check').fetchone():
                 invalid('Связь не соответствует сохранённым данным.')
             project.update(schema=schema, revision=project['revision'] + 1)
+            project['schemaSql'] = '\n\n'.join(s + ';' for s in schema_statements(schema))
             db.execute('UPDATE __ezsql_project SET payload = ?', (json.dumps(project, ensure_ascii=False),))
             db.commit()
             return project
         except sqlite3.IntegrityError:
             raise APIError(422, 'INVALID_SCHEMA', 'Схема нарушает ограничения сохранённых данных.')
+        except sqlite3.OperationalError as exc:
+            # Only schema capacity errors are input errors; do not hide disk/lock failures.
+            if any(reason in str(exc).lower() for reason in (
+                    'too many columns', 'too many sql variables', 'statement too long',
+                    'string or blob too big', 'too many terms')):
+                invalid('Схема превышает допустимый размер SQLite. Уменьшите число полей или размер схемы.')
+            raise
+        except sqlite3.DataError:
+            invalid('Схема превышает допустимый размер SQLite. Уменьшите число полей или размер схемы.')
         finally:
             db.close()
 
@@ -352,9 +410,9 @@ def create_app(data_dir=None):
 
     @app.get('/api/lessons')
     def lessons():
-        return [dict(id='students-by-group', title='Студенты и группы',
-                     instructions='Выведите имена студентов от 20 лет и названия их групп. Отсортируйте по имени по возрастанию.',
-                     projectTemplate='university', schema=UNIVERSITY)]
+        return [dict({key: lesson[key] for key in ('id', 'title', 'instructions', 'projectTemplate', 'schema')},
+                     schemaSql='\n\n'.join(s + ';' for s in schema_statements(lesson['schema'])))
+                for lesson in LESSONS]
 
     def progress_db():
         db = sqlite3.connect(root / 'progress.db')
@@ -371,16 +429,17 @@ def create_app(data_dir=None):
 
     @app.post('/api/exercises/{exercise_id}/attempt')
     def attempt(exercise_id: str, body: Query):
-        if exercise_id != 'students-by-group':
+        lesson = LESSONS_BY_ID.get(exercise_id)
+        if lesson is None:
             raise APIError(404, 'NOT_FOUND', 'Задание не найдено.')
         # Each attempt uses a new, fixed dataset independent of editable projects.
         db = sqlite3.connect(':memory:')
         try:
-            create_tables(db, UNIVERSITY)
-            seed_university(db)
-            actual = run_query(db, UNIVERSITY, body, unlimited=True)
-            expected_rows = [['Анна', 'ИТ-1'], ['Мария', 'ИТ-2']]
-            correct = actual['columns'] == ['name', 'title'] and actual['rows'] == expected_rows
+            create_tables(db, lesson['schema'])
+            seed_lesson(db, lesson)
+            actual = run_query(db, lesson['schema'], body, unlimited=True)
+            correct = (actual['columns'] == lesson['expectedColumns'] and
+                       actual['rows'] == lesson['expectedRows'])
         finally:
             db.close()
         if correct:
@@ -390,7 +449,10 @@ def create_app(data_dir=None):
                     db.execute('INSERT OR IGNORE INTO completed VALUES (?)', (exercise_id,))
             finally:
                 db.close()
-            feedback = 'Верно. Запрос вернул студентов от 20 лет и их группы.'
+            feedback = ('Верно. Запрос вернул студентов от 20 лет и их группы.'
+                        if exercise_id == 'students-by-group' else 'Верно. Результат соответствует условию задания.')
+        elif lesson['hint']:
+            feedback = lesson['hint']
         elif body.filter is None:
             feedback = 'Добавьте условие по возрасту, чтобы исключить студентов младше 20 лет.'
         else:

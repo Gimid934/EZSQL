@@ -54,7 +54,22 @@
                   "template": {
                     "type": "string",
                     "enum": [
-                      "university"
+                      "university",
+                      "library-books",
+                      "sports-times",
+                      "budget-costs",
+                      "market-stock",
+                      "cinema-evening",
+                      "travel-direct",
+                      "garden-temperature",
+                      "volunteer-open",
+                      "museum-halls",
+                      "transit-delays",
+                      "cafe-pastries",
+                      "repair-workshops",
+                      "recycling-glass",
+                      "delivery-late",
+                      "energy-readings"
                     ]
                   }
                 },
@@ -496,6 +511,59 @@
           }
         }
       }
+    },
+    "/api/schema/sql": {
+      "post": {
+        "summary": "Preview schema CREATE TABLE SQL without saving",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "schema"
+                ],
+                "properties": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Schema"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Schema SQL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "sql"
+                  ],
+                  "properties": {
+                    "sql": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -739,6 +807,10 @@
           },
           "schema": {
             "$ref": "#/components/schemas/Schema"
+          },
+          "schemaSql": {
+            "type": "string",
+            "description": "CREATE TABLE statements for schema"
           }
         },
         "required": [
@@ -763,11 +835,30 @@
           "projectTemplate": {
             "type": "string",
             "enum": [
-              "university"
+              "university",
+              "library-books",
+              "sports-times",
+              "budget-costs",
+              "market-stock",
+              "cinema-evening",
+              "travel-direct",
+              "garden-temperature",
+              "volunteer-open",
+              "museum-halls",
+              "transit-delays",
+              "cafe-pastries",
+              "repair-workshops",
+              "recycling-glass",
+              "delivery-late",
+              "energy-readings"
             ]
           },
           "schema": {
             "$ref": "#/components/schemas/Schema"
+          },
+          "schemaSql": {
+            "type": "string",
+            "description": "CREATE TABLE statements for schema"
           }
         },
         "required": [

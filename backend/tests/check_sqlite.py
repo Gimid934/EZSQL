@@ -1,10 +1,10 @@
-﻿import ast
+import ast
 import re
 import sqlite3
 from pathlib import Path
 
 source = ast.parse(Path('backend/app.py').read_text(encoding='utf-8-sig'))
-selected = [n for n in source.body if isinstance(n, (ast.FunctionDef, ast.ClassDef)) and n.name in {'column', 'APIError', 'invalid', 'validate_schema', 'quote', 'create_tables'} or isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == 'UNIVERSITY' for t in n.targets)]
+selected = [n for n in source.body if isinstance(n, (ast.FunctionDef, ast.ClassDef)) and n.name in {'column', 'APIError', 'invalid', 'validate_schema', 'quote', 'schema_statements', 'create_tables'} or isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == 'UNIVERSITY' for t in n.targets)]
 ns = {'re': re}
 exec(compile(ast.Module(body=selected, type_ignores=[]), '<sqlite-check>', 'exec'), ns)
 schema = ns['UNIVERSITY']
