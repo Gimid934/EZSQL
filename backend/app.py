@@ -193,6 +193,16 @@ def seed_lesson(db, lesson):
                        ') VALUES (' + placeholders + ')', lesson['data'][table['id']])
 
 
+def sql_literal(value):
+    """SQLite literal for exported SQL only. Execution always uses bound parameters."""
+    if isinstance(value, str):
+        # A NUL cannot occur in SQL source text; a UTF-8 blob cast preserves it.
+        if '\x00' in value:
+            return "CAST(X'" + value.encode('utf-8').hex() + "' AS TEXT)"
+        return "'" + value.replace("'", "''") + "'"
+    return repr(value)
+
+
 def run_query(db, schema, query, unlimited=False):
     def fail(message):
         raise APIError(422, 'INVALID_QUERY', message)
@@ -235,6 +245,7 @@ def run_query(db, schema, query, unlimited=False):
         sql += ' INNER JOIN ' + quote(tables[join.tableId]['name']) + ' ON ' + expression(join.left) + ' = ' + expression(join.right)
         explanation.append('Таблицы связаны по внешнему ключу; показаны только совпавшие строки.')
     params = []
+    copy_sql = sql
     if query.filter:
         filt = query.filter
         _, col = resolve(filt.field)
@@ -242,23 +253,30 @@ def run_query(db, schema, query, unlimited=False):
             fail('Для числового поля укажите число.')
         if col['type'] == 'TEXT' and not isinstance(filt.value, str):
             fail('Для текстового поля укажите строку.')
-        sql += ' WHERE ' + expression(filt.field) + ' ' + filt.op + ' ?'
+        clause = ' WHERE ' + expression(filt.field) + ' ' + filt.op + ' '
+        sql += clause + '?'
+        copy_sql += clause + sql_literal(filt.value)
         params.append(filt.value)
         explanation.append('Оставлены строки по условию ' + expression(filt.field) + ' ' + filt.op + ' ' + str(filt.value) + '.')
     if query.sort:
-        sql += ' ORDER BY ' + expression(query.sort.field) + ' ' + query.sort.direction
+        clause = ' ORDER BY ' + expression(query.sort.field) + ' ' + query.sort.direction
+        sql += clause
+        copy_sql += clause
         explanation.append('Сортировка по ' + expression(query.sort.field) + (' по возрастанию.' if query.sort.direction == 'ASC' else ' по убыванию.'))
     display_sql = sql
+    public_params = list(params)
     if not unlimited:
         sql += ' LIMIT ?'
         params.append(query.limit + 1)
         display_sql += ' LIMIT ' + str(query.limit)
+        copy_sql += ' LIMIT ' + str(query.limit)
     cursor = db.execute(sql, params)
     rows = cursor.fetchall()
     truncated = not unlimited and len(rows) > query.limit
     if truncated:
         rows = rows[:query.limit]
-    return dict(sql=display_sql, explanation=' '.join(explanation),
+    return dict(sql=display_sql, params=public_params, displaySql=copy_sql,
+                explanation=' '.join(explanation),
                 columns=[c[0] for c in cursor.description], rows=[list(r) for r in rows], truncated=truncated)
 
 

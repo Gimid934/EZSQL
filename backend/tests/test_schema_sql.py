@@ -33,3 +33,13 @@ def test_preview_empty_and_invalid_schema(tmp_path):
         response = client.post('/api/schema/sql', json=body)
         assert response.status_code == 422
         assert response.json()['error']['code'] == 'INVALID_SCHEMA'
+
+
+def test_preview_does_not_change_project_files_or_revision(tmp_path):
+    client = TestClient(create_app(tmp_path))
+    project = client.post('/api/projects', json={'name': 'Unchanged', 'template': 'university'}).json()
+    before = {path.name: path.read_bytes() for path in tmp_path.iterdir() if path.is_file()}
+    response = client.post('/api/schema/sql', json={'schema': project['schema']})
+    assert response.status_code == 200
+    assert {path.name: path.read_bytes() for path in tmp_path.iterdir() if path.is_file()} == before
+    assert client.get('/api/projects/' + project['id']).json() == project
