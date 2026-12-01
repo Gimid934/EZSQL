@@ -36,7 +36,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Lists valid project files only. Non-project *.sqlite3 files are ignored. Corrupt project files are skipped with a warning in server logs; direct access returns 503 PROJECT_UNAVAILABLE. No files are automatically modified or deleted."
       },
       "post": {
         "summary": "Создать проект из шаблона или пустой",
@@ -81,7 +82,8 @@
                 },
                 "required": [
                   "name"
-                ]
+                ],
+                "additionalProperties": false
               },
               "example": {
                 "name": "Университет",
@@ -140,6 +142,16 @@
           },
           "404": {
             "description": "Ресурс не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Project file or metadata is unavailable/corrupt; other projects remain accessible. File is not automatically repaired or removed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -212,6 +224,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "Project file or metadata is unavailable/corrupt; other projects remain accessible. File is not automatically repaired or removed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -251,7 +273,8 @@
                 "required": [
                   "revision",
                   "schema"
-                ]
+                ],
+                "additionalProperties": false
               }
             }
           }
@@ -289,6 +312,16 @@
           },
           "422": {
             "description": "Некорректный ввод",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Project file or metadata is unavailable/corrupt; other projects remain accessible. File is not automatically repaired or removed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -415,6 +448,16 @@
                     "code": "INVALID_QUERY",
                     "message": "Выбранное поле отсутствует в схеме."
                   }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Project file or metadata is unavailable/corrupt; other projects remain accessible. File is not automatically repaired or removed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -605,7 +648,8 @@
                   "schema": {
                     "$ref": "#/components/schemas/Schema"
                   }
-                }
+                },
+                "additionalProperties": false
               }
             }
           }
@@ -683,7 +727,8 @@
                 "required": [
                   "tableId",
                   "columnId"
-                ]
+                ],
+                "additionalProperties": false
               },
               {
                 "type": "null"
@@ -697,7 +742,8 @@
           "name",
           "type",
           "primaryKey"
-        ]
+        ],
+        "additionalProperties": false
       },
       "Field": {
         "type": "object",
@@ -712,7 +758,8 @@
         "required": [
           "tableId",
           "columnId"
-        ]
+        ],
+        "additionalProperties": false
       },
       "Query": {
         "type": "object",
@@ -725,7 +772,8 @@
             "items": {
               "$ref": "#/components/schemas/Field"
             },
-            "minItems": 1
+            "minItems": 1,
+            "description": "Maximum number of selected result columns is the runtime SQLite SQLITE_LIMIT_COLUMN (normally 2000). Excess returns 422 INVALID_QUERY."
           },
           "join": {
             "anyOf": [
@@ -746,7 +794,8 @@
                   "tableId",
                   "left",
                   "right"
-                ]
+                ],
+                "additionalProperties": false
               },
               {
                 "type": "null"
@@ -776,14 +825,18 @@
                     "type": [
                       "string",
                       "number"
-                    ]
+                    ],
+                    "description": "Integer JSON values must be signed 64-bit (-9223372036854775808..9223372036854775807), validated at runtime. REAL values must be finite. Browser clients must not silently round integers outside Number.isSafeInteger. Text is not converted to number.",
+                    "x-sqlite-integer-minimum": -9223372036854775808,
+                    "x-sqlite-integer-maximum": 9223372036854775807
                   }
                 },
                 "required": [
                   "field",
                   "op",
                   "value"
-                ]
+                ],
+                "additionalProperties": false
               },
               {
                 "type": "null"
@@ -809,7 +862,8 @@
                 "required": [
                   "field",
                   "direction"
-                ]
+                ],
+                "additionalProperties": false
               },
               {
                 "type": "null"
@@ -825,7 +879,8 @@
         "required": [
           "tableId",
           "fields"
-        ]
+        ],
+        "additionalProperties": false
       },
       "Result": {
         "type": "object",
@@ -911,14 +966,16 @@
                 "id",
                 "name",
                 "columns"
-              ]
+              ],
+              "additionalProperties": false
             }
           }
         },
         "required": [
           "tables"
         ],
-        "description": "Empty tables is valid. Each nonempty table has exactly one PK. Table IDs and case-insensitive SQL names are unique. Column IDs and case-insensitive SQL names are unique within each table. FK references a PK by tableId/columnId and has the same type. Table names sqlite_* and __ezsql_project are reserved case-insensitively. SQLite column capacity is checked at runtime (normally 2000)."
+        "description": "Empty tables is valid. Each nonempty table has exactly one PK. Table IDs and case-insensitive SQL names are unique. Column IDs and case-insensitive SQL names are unique within each table. FK references a PK by tableId/columnId and has the same type. Table names sqlite_* and __ezsql_project are reserved case-insensitively. SQLite column capacity is checked at runtime (normally 2000).",
+        "additionalProperties": false
       },
       "Project": {
         "type": "object",
@@ -1034,7 +1091,8 @@
                   "INVALID_SCHEMA",
                   "INVALID_QUERY",
                   "REVISION_CONFLICT",
-                  "UNSAFE_SCHEMA_CHANGE"
+                  "UNSAFE_SCHEMA_CHANGE",
+                  "PROJECT_UNAVAILABLE"
                 ]
               },
               "message": {
@@ -1066,7 +1124,8 @@
           "revision": {
             "type": "integer"
           }
-        }
+        },
+        "additionalProperties": false
       }
     }
   }

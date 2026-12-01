@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 import re
 import sqlite3
@@ -19,7 +20,7 @@ TemplateName = Literal[tuple(TEMPLATES)]
 
 
 class Model(BaseModel):
-    model_config = ConfigDict(strict=True, allow_inf_nan=False)
+    model_config = ConfigDict(strict=True, allow_inf_nan=False, extra='forbid')
 
 
 class Reference(Model):
@@ -91,6 +92,13 @@ class Filter(Model):
     field: QueryField
     op: Literal['=', '!=', '<', '>', '<=', '>=']
     value: str | int | float
+
+    @field_validator('value')
+    @classmethod
+    def sqlite_integer_range(cls, value):
+        if isinstance(value, int) and not -(2 ** 63) <= value <= 2 ** 63 - 1:
+            raise ValueError('Целое значение должно быть в диапазоне SQLite INTEGER: от -9223372036854775808 до 9223372036854775807.')
+        return value
 
 
 class Sort(Model):
@@ -181,7 +189,7 @@ def create_tables(db, schema):
         db.execute(statement)
 
 
-def validate_sqlite_limits(db, schema):
+def sqlite_column_limit(db):
     # Python 3.10 has no Connection.getlimit; read the build-time limit there.
     if hasattr(db, 'getlimit'):
         max_columns = db.getlimit(sqlite3.SQLITE_LIMIT_COLUMN)
@@ -189,6 +197,11 @@ def validate_sqlite_limits(db, schema):
         options = [row[0] for row in db.execute('PRAGMA compile_options')]
         max_columns = next((int(option.split('=')[1]) for option in options
                             if option.startswith('MAX_COLUMN=')), 2000)
+    return max_columns
+
+
+def validate_sqlite_limits(db, schema):
+    max_columns = sqlite_column_limit(db)
     for table in schema['tables']:
         if len(table['columns']) > max_columns:
             invalid(f'В таблице допускается не более {max_columns} колонок (предел SQLite).')
@@ -222,6 +235,10 @@ def sql_literal(value):
 def run_query(db, schema, query, unlimited=False):
     def fail(message):
         raise APIError(422, 'INVALID_QUERY', message)
+
+    max_columns = sqlite_column_limit(db)
+    if len(query.fields) > max_columns:
+        fail(f'В результате допускается не более {max_columns} выбранных полей (предел SQLite).')
 
     tables = {t['id']: t for t in schema['tables']}
     active = {query.tableId}
@@ -312,20 +329,49 @@ def create_app(data_dir=None):
     async def input_error(request: Request, exc):
         code = ('INVALID_SCHEMA' if request.url.path.endswith(('/schema', '/schema/sql')) else
                 'INVALID_QUERY' if request.url.path.endswith(('/query/execute', '/attempt')) else 'INVALID_INPUT')
-        return JSONResponse(status_code=422, content={'error': {'code': code, 'message': 'Проверьте формат и обязательные поля запроса.'}})
+        message = 'Проверьте формат и обязательные поля запроса.'
+        if any(error['type'] == 'extra_forbidden' for error in exc.errors()):
+            message = 'Запрос содержит неизвестные поля. Проверьте названия полей по контракту API.'
+        elif any(error.get('loc', ())[-1:] == ('value',) and error['type'] == 'value_error' for error in exc.errors()):
+            message = 'Целое значение должно быть в диапазоне SQLite INTEGER: от -9223372036854775808 до 9223372036854775807.'
+        return JSONResponse(status_code=422, content={'error': {'code': code, 'message': message}})
+
+    def unavailable(project_id, exc):
+        logging.getLogger('ezsql.projects').warning('Project %s unavailable (%s)', project_id, type(exc).__name__)
+        return APIError(503, 'PROJECT_UNAVAILABLE', 'Файл проекта недоступен или повреждены его метаданные. Другие проекты доступны.')
 
     def connect(project_id):
         # Never interpret a client supplied ID as a filesystem path.
         if not re.fullmatch(r'[0-9a-f]{32}', project_id) or not (root / (project_id + '.sqlite3')).is_file():
             raise APIError(404, 'NOT_FOUND', 'Проект не найден.')
-        db = sqlite3.connect(root / (project_id + '.sqlite3'))
-        db.execute('PRAGMA foreign_keys = ON')
-        return db
+        db = None
+        try:
+            db = sqlite3.connect(root / (project_id + '.sqlite3'))
+            db.execute('PRAGMA schema_version').fetchone()
+            db.execute('PRAGMA foreign_keys = ON')
+            return db
+        except sqlite3.DatabaseError as exc:
+            if db is not None:
+                db.close()
+            raise unavailable(project_id, exc) from exc
 
     def read(db):
-        project = json.loads(db.execute('SELECT payload FROM __ezsql_project').fetchone()[0])
-        project['schemaSql'] = '\n\n'.join(s + ';' for s in schema_statements(project['schema']))
-        return project
+        project_id = Path(db.execute('PRAGMA database_list').fetchone()[2]).stem
+        try:
+            rows = db.execute('SELECT payload FROM __ezsql_project').fetchmany(2)
+            if len(rows) != 1:
+                raise ValueError('Project must have exactly one metadata record')
+            project = json.loads(rows[0][0])
+            if (not isinstance(project, dict) or project.get('id') != project_id or
+                    not isinstance(project.get('name'), str) or type(project.get('revision')) is not int or
+                    project['revision'] < 1):
+                raise ValueError('Invalid project metadata')
+            Schema.model_validate(project['schema'])
+            validate_schema(project['schema'])
+            project['schemaSql'] = '\n\n'.join(s + ';' for s in schema_statements(project['schema']))
+            return project
+        except (sqlite3.DatabaseError, ValueError, TypeError, KeyError, APIError) as exc:
+            raise unavailable(project_id, exc) from exc
 
     @app.post('/api/schema/sql')
     def preview_schema(body: SchemaPreview):
@@ -339,12 +385,19 @@ def create_app(data_dir=None):
     def list_projects():
         result = []
         for path in sorted(root.glob('*.sqlite3')):
-            db = connect(path.stem)
+            if not re.fullmatch(r'[0-9a-f]{32}', path.stem):
+                continue
+            db = None
             try:
+                db = connect(path.stem)
                 project = read(db)
                 result.append({'id': project['id'], 'name': project['name']})
+            except APIError as exc:
+                if exc.code != 'PROJECT_UNAVAILABLE':
+                    raise
             finally:
-                db.close()
+                if db is not None:
+                    db.close()
         return result
 
     @app.post('/api/projects', status_code=201)
