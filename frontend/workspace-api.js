@@ -326,7 +326,7 @@ function readQuery() {
 }
 
 function showResult(result) {
-  setSqlPreview("query-sql", result.sql);
+  setSqlPreview("query-sql", result.displaySql ?? result.sql);
   byId("result-explanation").textContent = result.explanation;
   const head = document.createElement("thead");
   head.insertRow().append(...result.columns.map((name) => {
