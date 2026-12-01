@@ -25,6 +25,9 @@ PATCH /api/projects/{id} с `{"name":"Новое имя","revision":1}`.
 Каталог v2 сохраняет все ID и прогресс; необязательное difficulty в /api/lessons
 содержит easy/medium/hard (по 5 заданий). Вводный students-by-group не имеет уровня.
 
+Запуск API и интерфейса одной командой: `docker compose up --build -d`.
+См. [Docker Compose](../docs/docker-compose.md). Образы собираются только локально.
+
 Из корня репозитория (PowerShell):
 
 ```powershell
