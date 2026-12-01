@@ -100,6 +100,8 @@ function updateControls() {
   byId("rename-project").disabled = projectBusy || !project;
   byId("submit-project-name").disabled = projectBusy;
   byId("save-project").disabled = projectBusy || !project || !dirty;
+  byId("deletion-draft-banner").hidden = !projectView() || !project || !dirty
+    || !describeDeletions(project.schema.tables).length;
   byId("submit-query").disabled = !tables.length || queryBusy || (isTask() ? !serverLessons.has(taskId()) : projectBusy || !project || dirty);
   for (const tool of palette.querySelectorAll("[data-tool]")) {
     const needsTable = tool.dataset.tool !== "table" && tool.dataset.tool !== "courses";
