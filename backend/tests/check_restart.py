@@ -46,6 +46,13 @@ def main():
 
             try:
                 process = start()
+                catalog = client.get('/api/lessons').json()
+                assert len(catalog) == 16
+                for lesson in catalog:
+                    if lesson.get('difficulty') == 'medium':
+                        assert 2 <= len(lesson['schema']['tables']) <= 3
+                    elif lesson.get('difficulty') == 'hard':
+                        assert 4 <= len(lesson['schema']['tables']) <= 5
                 response = client.post('/api/projects', json={'name': 'QA University', 'template': 'university'})
                 assert response.status_code == 201, response.text
                 project = response.json()
@@ -69,6 +76,7 @@ def main():
                 assert client.get(f'/api/projects/{pid}').json() == saved
                 assert client.get('/api/projects').json() == [{'id': pid, 'name': 'QA University'}]
                 assert client.get('/api/progress').json() == {'completedExerciseIds': ['students-by-group']}
+                assert client.get('/api/lessons').json() == catalog
                 with closing(sqlite3.connect(Path(directory) / f'{pid}.sqlite3')) as db:
                     assert db.execute('SELECT name, age, group_id, email FROM students ORDER BY id').fetchall() == [
                         ('Анна', 20, 1, None), ('Иван', 19, 1, None), ('Мария', 21, 2, None)]
