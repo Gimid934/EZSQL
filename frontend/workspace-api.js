@@ -92,10 +92,15 @@ function updateControls() {
   byId("open-project").disabled = projectBusy || !projectList.value;
   for (const id of ["projects", "create-project", "reload-projects"]) byId(id).disabled = projectBusy;
   byId("save-project").disabled = projectBusy || !project || !dirty;
-  byId("submit-query").disabled = queryBusy || (isTask() ? !serverLessons.has(taskId()) : projectBusy || !project || dirty);
+  byId("submit-query").disabled = !tables.length || queryBusy || (isTask() ? !serverLessons.has(taskId()) : projectBusy || !project || dirty);
   for (const tool of palette.querySelectorAll("[data-tool]")) {
-    tool.disabled = projectBusy || isTask();
+    const needsTable = tool.dataset.tool !== "table" && tool.dataset.tool !== "courses";
+    tool.disabled = projectBusy || isTask() || (needsTable && !tables.length);
     tool.draggable = !tool.disabled;
+  }
+  for (const button of cards.querySelectorAll(".schema-remove")) {
+    button.hidden = isTask();
+    button.disabled = projectBusy;
   }
   undoSchema.disabled = projectBusy || isTask() || !schemaHistory.get(tables)?.length;
   if (dirty || previewDirty) window.addEventListener("beforeunload", warnUnsavedChanges);

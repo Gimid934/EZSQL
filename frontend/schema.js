@@ -74,6 +74,15 @@ function element(tag, value, className = "") {
   return node;
 }
 
+function removeButton(label, remove) {
+  const button = element("button", "×", "schema-remove");
+  button.type = "button";
+  button.setAttribute("aria-label", label);
+  button.title = label;
+  button.addEventListener("click", remove);
+  return button;
+}
+
 function render() {
   const relations = document.querySelector("#relations");
   for (const card of tableCards.values()) card.remove();
@@ -96,7 +105,9 @@ function render() {
       moveCard(card, x + step[0], y + step[1]);
       heading.scrollIntoView({ block: "nearest", inline: "nearest" });
     });
-    card.append(heading, list);
+    const header = element("div", "", "schema-card-heading");
+    header.append(heading, removeButton(`Удалить таблицу ${table.name}`, () => removeTable(table)));
+    card.append(header, list);
     for (const field of table.columns) {
       const row = element("li", "");
       row.append(element("code", field.name));
@@ -106,6 +117,9 @@ function render() {
         relations.append(element("li", `${table.name}.${field.name} → ${field.references.tableId}.${field.references.columnId}`));
       }
       row.append(element("span", field.type, "type"));
+      if (!field.primaryKey) {
+        row.append(removeButton(`Удалить поле ${table.name}.${field.name}`, () => removeField(table, field)));
+      }
       list.append(row);
     }
     cards.append(card);
@@ -235,12 +249,12 @@ for (const tool of palette.querySelectorAll("[data-tool]")) {
 }
 
 canvas.addEventListener("dragover", (event) => {
-  if (!draggedTool) return;
+  if (!draggedTool || draggedTool.disabled) return;
   event.preventDefault();
   event.dataTransfer.dropEffect = "copy";
 });
 canvas.addEventListener("drop", (event) => {
-  if (!draggedTool) return;
+  if (!draggedTool || draggedTool.disabled) return;
   event.preventDefault();
   const bounds = canvas.getBoundingClientRect();
   const position = {
@@ -324,11 +338,49 @@ function schemaChanged(message) {
   document.dispatchEvent(new Event("schema-change"));
 }
 
+function rememberSchemaEdit(undo) {
+  const history = schemaHistory.get(tables) ?? [];
+  history.push(undo);
+  schemaHistory.set(tables, history);
+}
+
+function removeField(table, field) {
+  const previous = table.columns;
+  rememberSchemaEdit(() => { table.columns = previous; });
+  table.columns = previous.filter((column) => column !== field);
+  schemaChanged(`Поле ${table.name}.${field.name} удалено из черновика.`);
+  tableCards.get(table.id).querySelector("h3").focus({ preventScroll: true });
+}
+
+function removeTable(table) {
+  const editedTables = tables;
+  const index = editedTables.indexOf(table);
+  const affected = new Map();
+  for (const other of editedTables) {
+    if (other === table || !other.columns.some((field) => field.references?.tableId === table.id)) continue;
+    affected.set(other, other.columns);
+    other.columns = other.columns.map((field) => {
+      if (field.references?.tableId !== table.id) return field;
+      const { references, ...column } = field;
+      return column;
+    });
+  }
+  editedTables.splice(index, 1);
+  rememberSchemaEdit(() => {
+    editedTables.splice(index, 0, table);
+    for (const [other, columns] of affected) other.columns = columns;
+  });
+  const details = affected.size ? " Ссылки на неё сняты, связанные поля остались." : "";
+  schemaChanged(`Таблица ${table.name} удалена из черновика.${details}`);
+  undoSchema.focus();
+}
+
 undoSchema.addEventListener("click", () => {
   const undo = schemaHistory.get(tables)?.pop();
   if (!undo) return;
   undo();
   schemaChanged("Последняя правка схемы отменена.");
+  if (undoSchema.disabled) canvas.focus({ preventScroll: true });
 });
 
 form.addEventListener("submit", (event) => {
@@ -374,11 +426,9 @@ form.addEventListener("submit", (event) => {
     }
     columns.push(column(fieldName, row.querySelector("select").value));
   }
-  const history = schemaHistory.get(tables) ?? [];
-  schemaHistory.set(tables, history);
   if (existing) {
     const previous = existing.columns;
-    history.push(() => { existing.columns = previous; });
+    rememberSchemaEdit(() => { existing.columns = previous; });
     existing.columns = columns;
   } else {
     const previousPosition = positions.get(name);
@@ -389,7 +439,7 @@ form.addEventListener("submit", (event) => {
     });
     tables.push({ id: name, name, columns });
     const editedTables = tables;
-    history.push(() => {
+    rememberSchemaEdit(() => {
       editedTables.pop();
       if (previousPosition) positions.set(name, previousPosition);
       else positions.delete(name);
