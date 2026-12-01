@@ -232,19 +232,52 @@ function syncWorkspace() {
   updateControls();
 }
 
+const lessonLevels = new Map([
+  ["easy", "Лёгкий уровень"],
+  ["medium", "Средний уровень"],
+  ["hard", "Сложный уровень"],
+]);
+
+function lessonCard(item) {
+  const { id } = item;
+  const card = element("article", "", "task-card");
+  const state = completedExercises?.has(id) ? "Выполнено"
+    : completedExercises ? "Не выполнено" : "Прогресс недоступен";
+  const link = element("a", "Открыть задание", "button");
+  link.href = "#task/" + id;
+  link.setAttribute("aria-label", `Открыть задание «${item.title}»`);
+  card.append(element("h3", item.title), element("p", item.instructions), element("p", state, "lesson-state"), link);
+  return card;
+}
+
+function lessonGroup(id, title, lessons) {
+  const group = element("section", "", "lesson-group");
+  group.dataset.level = id;
+  const heading = element("h2", title);
+  heading.id = "lesson-level-" + id;
+  group.setAttribute("aria-labelledby", heading.id);
+  const list = element("div", "", "lesson-group-cards");
+  list.append(...lessons.map(lessonCard));
+  group.append(heading, list);
+  return group;
+}
+
 function renderCatalog() {
-  const cards = [...serverLessons.values()].map((item) => {
-    const { id } = item;
-    const card = element("article", "", "task-card");
-    const state = completedExercises?.has(id) ? "Выполнено"
-      : completedExercises ? "Не выполнено" : "Прогресс недоступен";
-    const link = element("a", "Открыть задание", "button");
-    link.href = "#task/" + id;
-    card.append(element("h2", item.title),
-      element("p", item.instructions), element("p", state, "lesson-state"), link);
-    return card;
-  });
-  byId("lesson-catalog").replaceChildren(...cards);
+  const byLevel = new Map([...lessonLevels.keys()].map((level) => [level, []]));
+  const unclassified = [];
+  let introduction;
+  for (const lesson of serverLessons.values()) {
+    if (lesson.id === "students-by-group" && !lesson.difficulty) introduction = lesson;
+    else (byLevel.get(lesson.difficulty) ?? unclassified).push(lesson);
+  }
+  const sections = [];
+  if (introduction) sections.push(lessonGroup("intro", "Вводное задание", [introduction]));
+  for (const [level, title] of lessonLevels) {
+    const lessons = byLevel.get(level);
+    if (lessons.length) sections.push(lessonGroup(level, title, lessons));
+  }
+  if (unclassified.length) sections.push(lessonGroup("other", "Задания без уровня", unclassified));
+  byId("lesson-catalog").replaceChildren(...sections);
 }
 
 async function loadLessons() {
