@@ -1,0 +1,940 @@
+{
+  "testedCommit": "5bedf3abbef9086d8a2c739289d9aa25c615e18b",
+  "date": "2026-12-02",
+  "mcp": {
+    "docker": {
+      "initialize": {
+        "result": {
+          "protocolVersion": "2024-11-05",
+          "capabilities": {
+            "tools": {
+              "listChanged": true
+            }
+          },
+          "serverInfo": {
+            "name": "Playwright",
+            "version": "1.66.0-alpha-2026-11-18"
+          }
+        },
+        "jsonrpc": "2.0",
+        "id": 1
+      },
+      "results": [
+        {
+          "tool": "browser_navigate",
+          "isError": false
+        },
+        {
+          "tool": "browser_snapshot",
+          "isError": false
+        },
+        {
+          "tool": "browser_run_code_unsafe",
+          "isError": false,
+          "result": {
+            "groups": [
+              {
+                "level": "intro",
+                "count": 1
+              },
+              {
+                "level": "easy",
+                "count": 5
+              },
+              {
+                "level": "medium",
+                "count": 5
+              },
+              {
+                "level": "hard",
+                "count": 5
+              }
+            ],
+            "pid": "ddfa8e66b33c49ea93fd0a1874c660bd",
+            "fk": {
+              "id": "departments_code",
+              "name": "departments_code",
+              "type": "TEXT",
+              "primaryKey": false,
+              "references": {
+                "tableId": "departments",
+                "columnId": "dept-key"
+              }
+            },
+            "names": [
+              {
+                "name": "__ezsql_project",
+                "error": "Это имя таблицы зарезервировано. Выберите другое."
+              },
+              {
+                "name": "SQLITE_test",
+                "error": "Это имя таблицы зарезервировано. Выберите другое."
+              }
+            ],
+            "renamed": "QA resume renamed"
+          }
+        },
+        {
+          "tool": "browser_run_code_unsafe",
+          "isError": false,
+          "result": {
+            "banner": true,
+            "description": "Поле students.age",
+            "cancelUnchanged": true,
+            "cancelRequests": 1,
+            "fieldRemoved": true,
+            "tableRemoved": true,
+            "puts": [
+              {
+                "revision": 5,
+                "consent": false
+              },
+              {
+                "revision": 5,
+                "consent": false
+              },
+              {
+                "revision": 5,
+                "consent": true
+              },
+              {
+                "revision": 6,
+                "consent": false
+              },
+              {
+                "revision": 6,
+                "consent": true
+              }
+            ]
+          }
+        },
+        {
+          "tool": "browser_run_code_unsafe",
+          "isError": false,
+          "result": {
+            "pid": "53d2715744634e288344ce7fe7568533",
+            "ddl": "CREATE TABLE \"groups\" (\r\n  \"id\" INTEGER PRIMARY KEY,\r\n  \"title\" TEXT\r\n);\r\n\r\nCREATE TABLE \"students\" (\r\n  \"id\" INTEGER PRIMARY KEY,\r\n  \"name\" TEXT,\r\n  \"age\" INTEGER,\r\n  \"group_id\" INTEGER REFERENCES \"groups\"(\"id\")\r\n);",
+            "unsafe": {
+              "requests": 0,
+              "status": "Введите целое число от −9007199254740991 до 9007199254740991."
+            },
+            "copies": [
+              {
+                "sql": "SELECT \"students\".\"name\", \"groups\".\"title\" FROM \"students\" INNER JOIN \"groups\" ON \"students\".\"group_id\" = \"groups\".\"id\" WHERE \"students\".\"age\" >= 20 ORDER BY \"students\".\"name\" ASC LIMIT 100",
+                "clipboard": "SELECT \"students\".\"name\", \"groups\".\"title\" FROM \"students\" INNER JOIN \"groups\" ON \"students\".\"group_id\" = \"groups\".\"id\" WHERE \"students\".\"age\" >= 20 ORDER BY \"students\".\"name\" ASC LIMIT 100",
+                "equal": true,
+                "rows": [
+                  [
+                    "Анна",
+                    "ИТ-1"
+                  ],
+                  [
+                    "Мария",
+                    "ИТ-2"
+                  ]
+                ]
+              },
+              {
+                "sql": "SELECT \"students\".\"name\", \"groups\".\"title\" FROM \"students\" INNER JOIN \"groups\" ON \"students\".\"group_id\" = \"groups\".\"id\" WHERE \"students\".\"name\" = 'O''Neil?' ORDER BY \"students\".\"name\" ASC LIMIT 100",
+                "clipboard": "SELECT \"students\".\"name\", \"groups\".\"title\" FROM \"students\" INNER JOIN \"groups\" ON \"students\".\"group_id\" = \"groups\".\"id\" WHERE \"students\".\"name\" = 'O''Neil?' ORDER BY \"students\".\"name\" ASC LIMIT 100",
+                "equal": true,
+                "rows": []
+              },
+              {
+                "sql": "SELECT \"students\".\"name\", \"groups\".\"title\" FROM \"students\" INNER JOIN \"groups\" ON \"students\".\"group_id\" = \"groups\".\"id\" WHERE \"students\".\"name\" = 'Анна' ORDER BY \"students\".\"name\" ASC LIMIT 100",
+                "clipboard": "SELECT \"students\".\"name\", \"groups\".\"title\" FROM \"students\" INNER JOIN \"groups\" ON \"students\".\"group_id\" = \"groups\".\"id\" WHERE \"students\".\"name\" = 'Анна' ORDER BY \"students\".\"name\" ASC LIMIT 100",
+                "equal": true,
+                "rows": [
+                  [
+                    "Анна",
+                    "ИТ-1"
+                  ]
+                ]
+              }
+            ],
+            "dirty": true
+          }
+        },
+        {
+          "tool": "browser_navigate",
+          "isError": false
+        },
+        {
+          "tool": "browser_handle_dialog",
+          "isError": false
+        },
+        {
+          "tool": "browser_run_code_unsafe",
+          "isError": false,
+          "result": {
+            "preserved": true,
+            "clean": true
+          }
+        },
+        {
+          "tool": "browser_run_code_unsafe",
+          "isError": false,
+          "result": {
+            "blocked": true,
+            "noStale": true,
+            "error": "Не удалось получить SQL схемы. Сервер недоступен. Проверьте запуск API и повторите.",
+            "recovered": true
+          }
+        },
+        {
+          "tool": "browser_run_code_unsafe",
+          "isError": false,
+          "result": [
+            {
+              "id": "university-wrong",
+              "feedback": "Добавьте условие по возрасту, чтобы исключить студентов младше 20 лет."
+            },
+            {
+              "id": "students-by-group",
+              "feedback": "Верно. Запрос вернул студентов от 20 лет и их группы."
+            },
+            {
+              "id": "library-books",
+              "feedback": "Верно. Результат соответствует условию задания."
+            },
+            {
+              "id": "sports-times",
+              "feedback": "Верно. Результат соответствует условию задания."
+            },
+            {
+              "id": "budget-costs",
+              "feedback": "Верно. Результат соответствует условию задания."
+            },
+            {
+              "id": "market-stock",
+              "feedback": "Верно. Результат соответствует условию задания."
+            },
+            {
+              "id": "cinema-evening",
+              "feedback": "Верно. Результат соответствует условию задания."
+            },
+            {
+              "id": "travel-direct",
+              "feedback": "Верно. Результат соответствует условию задания."
+            },
+            {
+              "id": "garden-temperature",
+              "feedback": "Верно. Результат соответствует условию задания."
+            },
+            {
+              "id": "volunteer-open",
+              "feedback": "Верно. Результат соответствует условию задания."
+            },
+            {
+              "id": "museum-halls",
+              "feedback": "Верно. Результат соответствует условию задания."
+            },
+            {
+              "id": "transit-delays",
+              "feedback": "Верно. Результат соответствует условию задания."
+            },
+            {
+              "id": "cafe-pastries",
+              "feedback": "Верно. Результат соответствует условию задания."
+            },
+            {
+              "id": "repair-workshops",
+              "feedback": "Верно. Результат соответствует условию задания."
+            },
+            {
+              "id": "recycling-glass",
+              "feedback": "Верно. Результат соответствует условию задания."
+            },
+            {
+              "id": "delivery-late",
+              "feedback": "Верно. Результат соответствует условию задания."
+            },
+            {
+              "id": "energy-readings",
+              "feedback": "Верно. Результат соответствует условию задания."
+            }
+          ]
+        },
+        {
+          "tool": "browser_resize",
+          "isError": false
+        },
+        {
+          "tool": "browser_navigate",
+          "isError": false
+        },
+        {
+          "tool": "browser_snapshot",
+          "isError": false
+        },
+        {
+          "tool": "browser_run_code_unsafe",
+          "isError": false,
+          "result": {
+            "narrow": {
+              "width": 390,
+              "scroll": 390,
+              "cards": 16
+            },
+            "referenceLength": 6703
+          }
+        },
+        {
+          "tool": "browser_resize",
+          "isError": false
+        },
+        {
+          "tool": "browser_navigate",
+          "isError": false
+        },
+        {
+          "tool": "browser_run_code_unsafe",
+          "isError": false,
+          "result": {
+            "route": "#workspace",
+            "wide": {
+              "width": 1280,
+              "scroll": 1280
+            }
+          }
+        },
+        {
+          "tool": "browser_run_code_unsafe",
+          "isError": false,
+          "result": {
+            "keyboardDx": 16,
+            "dragDx": 60,
+            "dragDy": 40,
+            "zoom": "120%",
+            "panBefore": {
+              "x": 200,
+              "y": 150
+            },
+            "panAfter": {
+              "x": 240,
+              "y": 170
+            },
+            "arrows": 1
+          }
+        },
+        {
+          "tool": "browser_run_code_unsafe",
+          "isError": false,
+          "result": {
+            "favicon": 200,
+            "size": 99163,
+            "icon": "favicon.ico"
+          }
+        },
+        {
+          "tool": "browser_close",
+          "isError": false,
+          "result": "No open tabs. Navigate to a URL to create one."
+        }
+      ]
+    },
+    "withoutDocker": {
+      "initialize": {
+        "result": {
+          "protocolVersion": "2024-11-05",
+          "capabilities": {
+            "tools": {
+              "listChanged": true
+            }
+          },
+          "serverInfo": {
+            "name": "Playwright",
+            "version": "1.66.0-alpha-2026-11-18"
+          }
+        },
+        "jsonrpc": "2.0",
+        "id": 1
+      },
+      "results": [
+        {
+          "tool": "browser_navigate",
+          "isError": false
+        },
+        {
+          "tool": "browser_snapshot",
+          "isError": false
+        },
+        {
+          "tool": "browser_run_code_unsafe",
+          "isError": false,
+          "result": {
+            "groups": [
+              {
+                "level": "intro",
+                "count": 1
+              },
+              {
+                "level": "easy",
+                "count": 5
+              },
+              {
+                "level": "medium",
+                "count": 5
+              },
+              {
+                "level": "hard",
+                "count": 5
+              }
+            ],
+            "pid": "0f286fc26d7f4bd1acbddfd1749d552c",
+            "fk": {
+              "id": "departments_code",
+              "name": "departments_code",
+              "type": "TEXT",
+              "primaryKey": false,
+              "references": {
+                "tableId": "departments",
+                "columnId": "dept-key"
+              }
+            },
+            "names": [
+              {
+                "name": "__ezsql_project",
+                "error": "Это имя таблицы зарезервировано. Выберите другое."
+              },
+              {
+                "name": "SQLITE_test",
+                "error": "Это имя таблицы зарезервировано. Выберите другое."
+              }
+            ],
+            "renamed": "QA resume renamed"
+          }
+        },
+        {
+          "tool": "browser_run_code_unsafe",
+          "isError": false,
+          "result": {
+            "banner": true,
+            "description": "Поле students.age",
+            "cancelUnchanged": true,
+            "cancelRequests": 1,
+            "fieldRemoved": true,
+            "tableRemoved": true,
+            "puts": [
+              {
+                "revision": 5,
+                "consent": false
+              },
+              {
+                "revision": 5,
+                "consent": false
+              },
+              {
+                "revision": 5,
+                "consent": true
+              },
+              {
+                "revision": 6,
+                "consent": false
+              },
+              {
+                "revision": 6,
+                "consent": true
+              }
+            ]
+          }
+        },
+        {
+          "tool": "browser_run_code_unsafe",
+          "isError": false,
+          "result": {
+            "pid": "80d40d1a1de447a7846739aa383148bc",
+            "ddl": "CREATE TABLE \"groups\" (\r\n  \"id\" INTEGER PRIMARY KEY,\r\n  \"title\" TEXT\r\n);\r\n\r\nCREATE TABLE \"students\" (\r\n  \"id\" INTEGER PRIMARY KEY,\r\n  \"name\" TEXT,\r\n  \"age\" INTEGER,\r\n  \"group_id\" INTEGER REFERENCES \"groups\"(\"id\")\r\n);",
+            "unsafe": {
+              "requests": 0,
+              "status": "Введите целое число от −9007199254740991 до 9007199254740991."
+            },
+            "copies": [
+              {
+                "sql": "SELECT \"students\".\"name\", \"groups\".\"title\" FROM \"students\" INNER JOIN \"groups\" ON \"students\".\"group_id\" = \"groups\".\"id\" WHERE \"students\".\"age\" >= 20 ORDER BY \"students\".\"name\" ASC LIMIT 100",
+                "clipboard": "SELECT \"students\".\"name\", \"groups\".\"title\" FROM \"students\" INNER JOIN \"groups\" ON \"students\".\"group_id\" = \"groups\".\"id\" WHERE \"students\".\"age\" >= 20 ORDER BY \"students\".\"name\" ASC LIMIT 100",
+                "equal": true,
+                "rows": [
+                  [
+                    "Анна",
+                    "ИТ-1"
+                  ],
+                  [
+                    "Мария",
+                    "ИТ-2"
+                  ]
+                ]
+              },
+              {
+                "sql": "SELECT \"students\".\"name\", \"groups\".\"title\" FROM \"students\" INNER JOIN \"groups\" ON \"students\".\"group_id\" = \"groups\".\"id\" WHERE \"students\".\"name\" = 'O''Neil?' ORDER BY \"students\".\"name\" ASC LIMIT 100",
+                "clipboard": "SELECT \"students\".\"name\", \"groups\".\"title\" FROM \"students\" INNER JOIN \"groups\" ON \"students\".\"group_id\" = \"groups\".\"id\" WHERE \"students\".\"name\" = 'O''Neil?' ORDER BY \"students\".\"name\" ASC LIMIT 100",
+                "equal": true,
+                "rows": []
+              },
+              {
+                "sql": "SELECT \"students\".\"name\", \"groups\".\"title\" FROM \"students\" INNER JOIN \"groups\" ON \"students\".\"group_id\" = \"groups\".\"id\" WHERE \"students\".\"name\" = 'Анна' ORDER BY \"students\".\"name\" ASC LIMIT 100",
+                "clipboard": "SELECT \"students\".\"name\", \"groups\".\"title\" FROM \"students\" INNER JOIN \"groups\" ON \"students\".\"group_id\" = \"groups\".\"id\" WHERE \"students\".\"name\" = 'Анна' ORDER BY \"students\".\"name\" ASC LIMIT 100",
+                "equal": true,
+                "rows": [
+                  [
+                    "Анна",
+                    "ИТ-1"
+                  ]
+                ]
+              }
+            ],
+            "dirty": true
+          }
+        },
+        {
+          "tool": "browser_navigate",
+          "isError": false
+        },
+        {
+          "tool": "browser_handle_dialog",
+          "isError": false
+        },
+        {
+          "tool": "browser_run_code_unsafe",
+          "isError": false,
+          "result": {
+            "preserved": true,
+            "clean": true
+          }
+        },
+        {
+          "tool": "browser_run_code_unsafe",
+          "isError": false,
+          "result": {
+            "blocked": true,
+            "noStale": true,
+            "error": "Не удалось получить SQL схемы. Сервер недоступен. Проверьте запуск API и повторите.",
+            "recovered": true
+          }
+        },
+        {
+          "tool": "browser_run_code_unsafe",
+          "isError": false,
+          "result": [
+            {
+              "id": "university-wrong",
+              "feedback": "Добавьте условие по возрасту, чтобы исключить студентов младше 20 лет."
+            },
+            {
+              "id": "students-by-group",
+              "feedback": "Верно. Запрос вернул студентов от 20 лет и их группы."
+            },
+            {
+              "id": "library-books",
+              "feedback": "Верно. Результат соответствует условию задания."
+            },
+            {
+              "id": "sports-times",
+              "feedback": "Верно. Результат соответствует условию задания."
+            },
+            {
+              "id": "budget-costs",
+              "feedback": "Верно. Результат соответствует условию задания."
+            },
+            {
+              "id": "market-stock",
+              "feedback": "Верно. Результат соответствует условию задания."
+            },
+            {
+              "id": "cinema-evening",
+              "feedback": "Верно. Результат соответствует условию задания."
+            },
+            {
+              "id": "travel-direct",
+              "feedback": "Верно. Результат соответствует условию задания."
+            },
+            {
+              "id": "garden-temperature",
+              "feedback": "Верно. Результат соответствует условию задания."
+            },
+            {
+              "id": "volunteer-open",
+              "feedback": "Верно. Результат соответствует условию задания."
+            },
+            {
+              "id": "museum-halls",
+              "feedback": "Верно. Результат соответствует условию задания."
+            },
+            {
+              "id": "transit-delays",
+              "feedback": "Верно. Результат соответствует условию задания."
+            },
+            {
+              "id": "cafe-pastries",
+              "feedback": "Верно. Результат соответствует условию задания."
+            },
+            {
+              "id": "repair-workshops",
+              "feedback": "Верно. Результат соответствует условию задания."
+            },
+            {
+              "id": "recycling-glass",
+              "feedback": "Верно. Результат соответствует условию задания."
+            },
+            {
+              "id": "delivery-late",
+              "feedback": "Верно. Результат соответствует условию задания."
+            },
+            {
+              "id": "energy-readings",
+              "feedback": "Верно. Результат соответствует условию задания."
+            }
+          ]
+        },
+        {
+          "tool": "browser_resize",
+          "isError": false
+        },
+        {
+          "tool": "browser_navigate",
+          "isError": false
+        },
+        {
+          "tool": "browser_snapshot",
+          "isError": false
+        },
+        {
+          "tool": "browser_run_code_unsafe",
+          "isError": false,
+          "result": {
+            "narrow": {
+              "width": 390,
+              "scroll": 390,
+              "cards": 16
+            },
+            "referenceLength": 6703
+          }
+        },
+        {
+          "tool": "browser_resize",
+          "isError": false
+        },
+        {
+          "tool": "browser_navigate",
+          "isError": false
+        },
+        {
+          "tool": "browser_run_code_unsafe",
+          "isError": false,
+          "result": {
+            "route": "#workspace",
+            "wide": {
+              "width": 1280,
+              "scroll": 1280
+            }
+          }
+        },
+        {
+          "tool": "browser_run_code_unsafe",
+          "isError": false,
+          "result": {
+            "keyboardDx": 16,
+            "dragDx": 60,
+            "dragDy": 40,
+            "zoom": "120%",
+            "panBefore": {
+              "x": 200,
+              "y": 150
+            },
+            "panAfter": {
+              "x": 240,
+              "y": 170
+            },
+            "arrows": 1
+          }
+        },
+        {
+          "tool": "browser_run_code_unsafe",
+          "isError": false,
+          "result": {
+            "favicon": 200,
+            "size": 99163,
+            "icon": "favicon.ico"
+          }
+        },
+        {
+          "tool": "browser_close",
+          "isError": false,
+          "result": "No open tabs. Navigate to a URL to create one."
+        }
+      ]
+    },
+    "extra": {
+      "initialize": {
+        "result": {
+          "protocolVersion": "2024-11-05",
+          "capabilities": {
+            "tools": {
+              "listChanged": true
+            }
+          },
+          "serverInfo": {
+            "name": "Playwright",
+            "version": "1.66.0-alpha-2026-11-18"
+          }
+        },
+        "jsonrpc": "2.0",
+        "id": 1
+      },
+      "results": [
+        {
+          "tool": "browser_navigate",
+          "isError": false
+        },
+        {
+          "tool": "browser_snapshot",
+          "isError": false
+        },
+        {
+          "tool": "browser_run_code_unsafe",
+          "isError": false,
+          "result": {
+            "routeCancel": true,
+            "conflict": "Схема уже изменена. Откройте актуальную версию. Черновик сохранён на экране. Откройте проект заново, чтобы загрузить серверную версию.",
+            "noConsent": true
+          }
+        },
+        {
+          "tool": "browser_run_code_unsafe",
+          "isError": false
+        },
+        {
+          "tool": "browser_handle_dialog",
+          "isError": false
+        },
+        {
+          "tool": "browser_run_code_unsafe",
+          "isError": false,
+          "result": {
+            "correctProject": true,
+            "noStale": true
+          }
+        },
+        {
+          "tool": "browser_run_code_unsafe",
+          "isError": false,
+          "result": {
+            "calls": 1,
+            "elapsed": 15060,
+            "status": "Сервер не ответил вовремя. Изменение могло сохраниться. Проверьте проект на сервере перед повтором.",
+            "draft": true
+          }
+        },
+        {
+          "tool": "browser_close",
+          "isError": false,
+          "result": "No open tabs. Navigate to a URL to create one."
+        }
+      ]
+    }
+  },
+  "clipboard": {
+    "docker": {
+      "windowsClipboardChecks": 4,
+      "sqlExecutable": true,
+      "rowsMatchUi": true,
+      "normalization": "CRLF to LF only",
+      "copies": [
+        {
+          "expected": "SELECT \"students\".\"name\" FROM \"students\" WHERE \"students\".\"age\" >= 20 LIMIT 100",
+          "actual": "SELECT \"students\".\"name\" FROM \"students\" WHERE \"students\".\"age\" >= 20 LIMIT 100",
+          "equal": true,
+          "browserResult": {
+            "OS_CLIPBOARD": "SELECT \"students\".\"name\" FROM \"students\" WHERE \"students\".\"age\" >= 20 LIMIT 100",
+            "rows": [
+              [
+                "Анна"
+              ],
+              [
+                "Мария"
+              ]
+            ]
+          },
+          "equalNormalized": true
+        },
+        {
+          "expected": "SELECT \"students\".\"name\" FROM \"students\" WHERE \"students\".\"name\" = 'Anna' LIMIT 100",
+          "actual": "SELECT \"students\".\"name\" FROM \"students\" WHERE \"students\".\"name\" = 'Anna' LIMIT 100",
+          "equal": true,
+          "browserResult": {
+            "OS_CLIPBOARD": "SELECT \"students\".\"name\" FROM \"students\" WHERE \"students\".\"name\" = 'Anna' LIMIT 100",
+            "rows": []
+          },
+          "equalNormalized": true
+        },
+        {
+          "expected": "SELECT \"students\".\"name\" FROM \"students\" WHERE \"students\".\"name\" = 'O''Neil?' LIMIT 100",
+          "actual": "SELECT \"students\".\"name\" FROM \"students\" WHERE \"students\".\"name\" = 'O''Neil?' LIMIT 100",
+          "equal": true,
+          "browserResult": {
+            "OS_CLIPBOARD": "SELECT \"students\".\"name\" FROM \"students\" WHERE \"students\".\"name\" = 'O''Neil?' LIMIT 100",
+            "rows": []
+          },
+          "equalNormalized": true
+        },
+        {
+          "expected": "CREATE TABLE \"groups\" (\r\n  \"id\" INTEGER PRIMARY KEY,\r\n  \"title\" TEXT\r\n);\r\n\r\nCREATE TABLE \"students\" (\r\n  \"id\" INTEGER PRIMARY KEY,\r\n  \"name\" TEXT,\r\n  \"age\" INTEGER,\r\n  \"group_id\" INTEGER REFERENCES \"groups\"(\"id\")\r\n);",
+          "actual": "CREATE TABLE \"groups\" (\n  \"id\" INTEGER PRIMARY KEY,\n  \"title\" TEXT\n);\n\nCREATE TABLE \"students\" (\n  \"id\" INTEGER PRIMARY KEY,\n  \"name\" TEXT,\n  \"age\" INTEGER,\n  \"group_id\" INTEGER REFERENCES \"groups\"(\"id\")\n);",
+          "equal": false,
+          "browserResult": {
+            "OS_CLIPBOARD": "CREATE TABLE \"groups\" (\r\n  \"id\" INTEGER PRIMARY KEY,\r\n  \"title\" TEXT\r\n);\r\n\r\nCREATE TABLE \"students\" (\r\n  \"id\" INTEGER PRIMARY KEY,\r\n  \"name\" TEXT,\r\n  \"age\" INTEGER,\r\n  \"group_id\" INTEGER REFERENCES \"groups\"(\"id\")\r\n);"
+          },
+          "equalNormalized": true
+        }
+      ]
+    },
+    "local": {
+      "windowsClipboardChecks": 4,
+      "sqlExecutable": true,
+      "rowsMatchUi": true,
+      "normalization": "CRLF to LF only",
+      "copies": [
+        {
+          "expected": "SELECT \"students\".\"name\" FROM \"students\" WHERE \"students\".\"age\" >= 20 LIMIT 100",
+          "actual": "SELECT \"students\".\"name\" FROM \"students\" WHERE \"students\".\"age\" >= 20 LIMIT 100",
+          "equal": true,
+          "browserResult": {
+            "OS_CLIPBOARD": "SELECT \"students\".\"name\" FROM \"students\" WHERE \"students\".\"age\" >= 20 LIMIT 100",
+            "rows": [
+              [
+                "Анна"
+              ],
+              [
+                "Мария"
+              ]
+            ]
+          },
+          "equalNormalized": true
+        },
+        {
+          "expected": "SELECT \"students\".\"name\" FROM \"students\" WHERE \"students\".\"name\" = 'Anna' LIMIT 100",
+          "actual": "SELECT \"students\".\"name\" FROM \"students\" WHERE \"students\".\"name\" = 'Anna' LIMIT 100",
+          "equal": true,
+          "browserResult": {
+            "OS_CLIPBOARD": "SELECT \"students\".\"name\" FROM \"students\" WHERE \"students\".\"name\" = 'Anna' LIMIT 100",
+            "rows": []
+          },
+          "equalNormalized": true
+        },
+        {
+          "expected": "SELECT \"students\".\"name\" FROM \"students\" WHERE \"students\".\"name\" = 'O''Neil?' LIMIT 100",
+          "actual": "SELECT \"students\".\"name\" FROM \"students\" WHERE \"students\".\"name\" = 'O''Neil?' LIMIT 100",
+          "equal": true,
+          "browserResult": {
+            "OS_CLIPBOARD": "SELECT \"students\".\"name\" FROM \"students\" WHERE \"students\".\"name\" = 'O''Neil?' LIMIT 100",
+            "rows": []
+          },
+          "equalNormalized": true
+        },
+        {
+          "expected": "CREATE TABLE \"groups\" (\r\n  \"id\" INTEGER PRIMARY KEY,\r\n  \"title\" TEXT\r\n);\r\n\r\nCREATE TABLE \"students\" (\r\n  \"id\" INTEGER PRIMARY KEY,\r\n  \"name\" TEXT,\r\n  \"age\" INTEGER,\r\n  \"group_id\" INTEGER REFERENCES \"groups\"(\"id\")\r\n);",
+          "actual": "CREATE TABLE \"groups\" (\n  \"id\" INTEGER PRIMARY KEY,\n  \"title\" TEXT\n);\n\nCREATE TABLE \"students\" (\n  \"id\" INTEGER PRIMARY KEY,\n  \"name\" TEXT,\n  \"age\" INTEGER,\n  \"group_id\" INTEGER REFERENCES \"groups\"(\"id\")\n);",
+          "equal": false,
+          "browserResult": {
+            "OS_CLIPBOARD": "CREATE TABLE \"groups\" (\r\n  \"id\" INTEGER PRIMARY KEY,\r\n  \"title\" TEXT\r\n);\r\n\r\nCREATE TABLE \"students\" (\r\n  \"id\" INTEGER PRIMARY KEY,\r\n  \"name\" TEXT,\r\n  \"age\" INTEGER,\r\n  \"group_id\" INTEGER REFERENCES \"groups\"(\"id\")\r\n);"
+          },
+          "equalNormalized": true
+        }
+      ]
+    }
+  },
+  "persistence": {
+    "docker": {
+      "comparisonAfterRestart": "PASS: exact equality of projects/schema/revision/all table results/progress",
+      "projects": 4,
+      "completedLessons": 16
+    },
+    "local": {
+      "comparisonAfterRestart": "PASS: exact equality of projects/schema/revision/all table results/progress",
+      "projects": 2,
+      "completedLessons": 16
+    }
+  },
+  "branches": [
+    {
+      "ref": "origin",
+      "commit": "204439fa3e63ec0a3aaa1201c1dadb6c17f60267",
+      "included": true
+    },
+    {
+      "ref": "origin/docs/delivery-readiness",
+      "commit": "43c916bd06a524af7becda8d7fe9cfaa999efc92",
+      "included": true
+    },
+    {
+      "ref": "origin/docs/initial-spec",
+      "commit": "ea77dcdde21890ca49d3631ec8e33e5316802f44",
+      "included": true
+    },
+    {
+      "ref": "origin/docs/learning-scenarios",
+      "commit": "eb93e19bbb549ff9d2bc5306703bc489b901942f",
+      "included": true
+    },
+    {
+      "ref": "origin/docs/release-tasks",
+      "commit": "c2f6bd6327f70de99bbf8a039b69b09d3c939a10",
+      "included": true
+    },
+    {
+      "ref": "origin/docs/sql-reference",
+      "commit": "72cdfa01c5ecac61935eeedd49bb96de14b007fb",
+      "included": true
+    },
+    {
+      "ref": "origin/feat/backend-schema",
+      "commit": "d1b6154749f33f85ef54d3de6956387b6aa90f76",
+      "included": true
+    },
+    {
+      "ref": "origin/feat/docker-compose",
+      "commit": "a7262caa2611a9e4e9a5eab8980ef10ea3ee633b",
+      "included": true
+    },
+    {
+      "ref": "origin/feat/frontend-favicon",
+      "commit": "b3e8876ad1fe3d738d8a9410d9304641ee142905",
+      "included": true
+    },
+    {
+      "ref": "origin/feat/frontend-schema",
+      "commit": "614cc036589082ce71ea0c349b87452a2e8beae6",
+      "included": true
+    },
+    {
+      "ref": "origin/handoff/schema-sql-preview",
+      "commit": "43e884e71d119fa620665089112e00043efb3578",
+      "included": false
+    },
+    {
+      "ref": "origin/main",
+      "commit": "204439fa3e63ec0a3aaa1201c1dadb6c17f60267",
+      "included": true
+    },
+    {
+      "ref": "origin/test/editor-acceptance",
+      "commit": "ecb804a60bc8c8e6f9ddae9a88de3d128701a7f7",
+      "included": true
+    },
+    {
+      "ref": "origin/test/mvp-final-delivery",
+      "commit": "d5e081d789f9bed406ab54aff4e17d64c23bc8f5",
+      "included": true
+    },
+    {
+      "ref": "origin/test/playwright-builders",
+      "commit": "c75f1e2c2a1a049e7c54c4df9acfa8f229c167fe",
+      "included": true
+    },
+    {
+      "ref": "origin/two_side_testing",
+      "commit": "fc29671f33c86ab50be8b29ac88af66a38fdecb4",
+      "included": true
+    }
+  ]
+}
