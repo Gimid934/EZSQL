@@ -44,7 +44,10 @@ def test_select_and_attempt_progress(tmp_path):
     attempt = '/api/exercises/students-by-group/attempt'
     bad = example_query()
     bad.pop('filter')
-    assert client.post(attempt, json=bad).json()['correct'] is False
+    wrong_attempt = client.post(attempt, json=bad).json()
+    assert wrong_attempt['correct'] is False
+    assert wrong_attempt['displaySql'].startswith('SELECT ')
+    assert 'WHERE' not in wrong_attempt['displaySql']
     assert client.post(attempt, json=query).json()['correct'] is False
     assert client.get('/api/progress').json()['completedExerciseIds'] == []
     # Editing project data must not change the fixed exercise dataset.
@@ -52,7 +55,9 @@ def test_select_and_attempt_progress(tmp_path):
         db.execute('DELETE FROM students')
     query = example_query()
     query['limit'] = 1
-    assert client.post(attempt, json=query).json()['correct'] is True
+    correct_attempt = client.post(attempt, json=query).json()
+    assert correct_attempt['correct'] is True
+    assert correct_attempt['displaySql'] == result['displaySql'].removesuffix(' LIMIT 100')
     assert client.post(attempt, json=query).json()['correct'] is True
     duplicate = example_query()
     duplicate['fields'].append(duplicate['fields'][0])

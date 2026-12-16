@@ -28,6 +28,8 @@ EZ SQL — учебное приложение для знакомства с р
 - Решать задания: есть одно вводное и ещё 15 упражнений трёх уровней сложности. Выполненные задания сохраняются.
 - Пользоваться встроенным справочником SQL.
 
+![Playwright MCP: вызов browser_click и результат перехода к конструктору БД](docs/playwright-mcp.webp)
+
 ## Как запустить
 
 ### Через Docker
@@ -35,8 +37,8 @@ EZ SQL — учебное приложение для знакомства с р
 Нужны Git и Docker с Compose. На Windows сначала запустите Docker Desktop. Затем в PowerShell:
 
 ```powershell
-git clone --branch main --single-branch https://github.com/Gimid934/EZSQL.git EZSQL-demo
-cd EZSQL-demo
+git clone --branch main --single-branch https://github.com/Gimid934/EZSQL_prod.git
+cd EZSQL_prod
 docker compose up --build -d --wait
 ```
 
@@ -146,7 +148,8 @@ python -m venv .venv
 
 ## Документы проекта
 
-- [Отчёт по проекту](<EZ_SQL_Отчёт_МАИ_final.docx>).
+- [Презентация проекта](true_preza.html).
+- [Отчёт по проекту](<EZ_SQL_Отчёт_МАИ.docx>).
 - [Описание backend](backend/README.md) и [frontend](frontend/README.md).
 - [API-контракт](docs/api-contract.json).
 

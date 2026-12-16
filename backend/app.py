@@ -567,7 +567,7 @@ def create_app(data_dir=None):
             feedback = 'Добавьте условие по возрасту, чтобы исключить студентов младше 20 лет.'
         else:
             feedback = 'Проверьте выбранные поля, связь групп, условие возраста и сортировку по имени.'
-        return {'correct': correct, 'feedback': feedback}
+        return {'correct': correct, 'feedback': feedback, 'displaySql': actual['displaySql']}
 
     def contract_openapi():
         # Serve the maintained contract, including real response/error bodies,

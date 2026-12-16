@@ -490,7 +490,7 @@ queryForm.addEventListener("submit", async (event) => {
   const task = isTask();
   const exerciseId = taskId();
   const source = visibleSchema;
-  const stillVisible = () => task === isTask() && source === visibleSchema && (task || !dirty);
+  const stillVisible = () => exerciseId === taskId() && source === visibleSchema && (task || !dirty);
   queryBusy = true;
   setSqlPreview("query-sql");
   updateControls();
@@ -500,7 +500,10 @@ queryForm.addEventListener("submit", async (event) => {
     const query = readQuery();
     if (task) {
       const attempt = await api.attempt(exerciseId, query);
-      if (stillVisible()) queryStatus.textContent = attempt.feedback;
+      if (stillVisible()) {
+        setSqlPreview("query-sql", attempt.displaySql);
+        queryStatus.textContent = attempt.feedback;
+      }
       if (attempt.correct) {
         completedExercises ??= new Set();
         completedExercises.add(exerciseId);

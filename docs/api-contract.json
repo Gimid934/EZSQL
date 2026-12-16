@@ -561,13 +561,15 @@
                   "incorrect": {
                     "value": {
                       "correct": false,
-                      "feedback": "Добавьте условие по возрасту, чтобы исключить студентов младше 20 лет."
+                      "feedback": "Добавьте условие по возрасту, чтобы исключить студентов младше 20 лет.",
+                      "displaySql": "SELECT \"students\".\"name\", \"groups\".\"title\" FROM \"students\" INNER JOIN \"groups\" ON \"students\".\"group_id\" = \"groups\".\"id\" ORDER BY \"students\".\"name\" ASC"
                     }
                   },
                   "correct": {
                     "value": {
                       "correct": true,
-                      "feedback": "Верно. Запрос вернул студентов от 20 лет и их группы."
+                      "feedback": "Верно. Запрос вернул студентов от 20 лет и их группы.",
+                      "displaySql": "SELECT \"students\".\"name\", \"groups\".\"title\" FROM \"students\" INNER JOIN \"groups\" ON \"students\".\"group_id\" = \"groups\".\"id\" WHERE \"students\".\"age\" >= 20 ORDER BY \"students\".\"name\" ASC"
                     }
                   }
                 }
@@ -1070,11 +1072,16 @@
           },
           "feedback": {
             "type": "string"
+          },
+          "displaySql": {
+            "type": "string",
+            "description": "Standalone SELECT executed for this attempt, with filter values inlined."
           }
         },
         "required": [
           "correct",
-          "feedback"
+          "feedback",
+          "displaySql"
         ]
       },
       "Error": {
